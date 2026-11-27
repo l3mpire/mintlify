@@ -11317,7 +11317,7 @@
         "tags": [
           "Team"
         ],
-        "description": "Invite up to 100 email addresses into the team in one call, each with its own role. The answer holds one result per address, in the order sent: a refusal of one address stays in its result and the other addresses are still invited. An `admin` role, or a custom role that grants billing, waits for the team's admins to confirm it by email (one email for the whole call); the invitee joins as `member` until they do.",
+        "description": "Invite up to 100 email addresses into the team in one call, each with its own role and seat. The answer holds one result per address, in the order sent: a refusal of one address stays in its result and the other addresses are still invited. An `admin` role, or a custom role that grants billing, waits for the team's admins to confirm it by email (one email for the whole call); the invitee joins as `member` until they do. A `paying` seat takes one of the team's purchased seats; this endpoint never buys seats.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11336,7 +11336,8 @@
                     "items": {
                       "type": "object",
                       "required": [
-                        "email"
+                        "email",
+                        "seat"
                       ],
                       "properties": {
                         "email": {
@@ -11346,6 +11347,14 @@
                         "role": {
                           "type": "string",
                           "description": "`member` (default), `admin`, or the id of one of the team's custom roles (`rol_...`, listed by Get Team Roles). Any role other than `member` needs the \"Edit roles\" permission."
+                        },
+                        "seat": {
+                          "type": "string",
+                          "enum": [
+                            "paying",
+                            "free"
+                          ],
+                          "description": "`paying` reserves one of the team's purchased seats: the invitee can send campaigns. Only a team admin may ask for it. `free` joins the invitee as a free user, who cannot send campaigns and counts against the team's free-user limit. On a plan billed per team rather than per seat, every invitee gets the seat whatever this says."
                         }
                       }
                     }
@@ -11355,15 +11364,18 @@
               "example": {
                 "invitations": [
                   {
-                    "email": "jane@acme.com"
+                    "email": "jane@acme.com",
+                    "seat": "free"
                   },
                   {
                     "email": "john@acme.com",
-                    "role": "admin"
+                    "role": "admin",
+                    "seat": "paying"
                   },
                   {
                     "email": "sam@acme.com",
-                    "role": "rol_A1B2C3D4E5F6G7H8I9"
+                    "role": "rol_A1B2C3D4E5F6G7H8I9",
+                    "seat": "paying"
                   }
                 ]
               }
@@ -11372,7 +11384,7 @@
         },
         "responses": {
           "200": {
-            "description": "One result per address, in the order sent. `invited: true` with `status` `active` (the invitation is sent) or `pending-approval` (the role waits for the admins). `invited: false` with `reason` `already-in-team` or `already-invited` when there is nothing new to send (`status: pending-approval` when the existing invitation's role still waits). `invited: false` with `code` and `error` when that address is refused: the team's invitation or free-user limit, its SSO domain rules, or an invitation that already grants another role.",
+            "description": "One result per address, in the order sent, with the `seat` its invitation holds. `invited: true` with `status` `active` (the invitation is sent) or `pending-approval` (the role waits for the admins). `invited: false` with `reason` `already-in-team` or `already-invited` when there is nothing new to send (`status: pending-approval` when the existing invitation's role still waits). `invited: false` with `code` and `error` when that address is refused: the team's invitation or free-user limit, its SSO domain rules, or an invitation that already grants another role.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11400,6 +11412,14 @@
                               "pending-approval"
                             ]
                           },
+                          "seat": {
+                            "type": "string",
+                            "enum": [
+                              "paying",
+                              "free"
+                            ],
+                            "description": "The seat the invitation holds. Absent for an address already in the team, or refused."
+                          },
                           "reason": {
                             "type": "string",
                             "enum": [
@@ -11424,13 +11444,15 @@
                       "email": "jane@acme.com",
                       "role": "member",
                       "invited": true,
-                      "status": "active"
+                      "status": "active",
+                      "seat": "free"
                     },
                     {
                       "email": "john@acme.com",
                       "role": "admin",
                       "invited": true,
-                      "status": "pending-approval"
+                      "status": "pending-approval",
+                      "seat": "paying"
                     },
                     {
                       "email": "sam@acme.com",
@@ -11445,7 +11467,7 @@
             }
           },
           "400": {
-            "description": "Nothing is sent. `ROUTE_BAD_REQUEST`: the body has no `invitations` array, an entry is malformed, or it holds more than 100 entries. `invalid-role`: a role is neither `member`, `admin` nor a custom role of this team.",
+            "description": "Nothing is sent. `ROUTE_BAD_REQUEST`: the body has no `invitations` array, an entry is malformed or has no `seat`, or it holds more than 100 entries. `invalid-role`: a role is neither `member`, `admin` nor a custom role of this team.",
             "content": {
               "application/json": {
                 "example": {
@@ -11464,7 +11486,7 @@
             }
           },
           "403": {
-            "description": "Nothing is sent. `USER_EDIT_NOT_ALLOWED`: a role other than `member` needs the \"Edit roles\" permission. `not-member`: the API key's author is not a member of the team. `role-selection-not-enabled`: invitations through the API are not enabled for this team.",
+            "description": "Nothing is sent. `USER_EDIT_NOT_ALLOWED`: a role other than `member` needs the \"Edit roles\" permission. `paying-seat-not-allowed`: only a team admin may invite on a `paying` seat. `not-member`: the API key's author is not a member of the team. `role-selection-not-enabled`: invitations through the API are not enabled for this team.",
             "content": {
               "application/json": {
                 "example": {
@@ -11487,6 +11509,17 @@
           },
           "405": {
             "description": "Method not allowed - this endpoint only accepts POST"
+          },
+          "409": {
+            "description": "Nothing is sent. `no-paid-seat-available`: the call asks more `paying` seats than the team has left. This endpoint never buys seats: buy more in the billing settings, or invite some as `free`.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Not enough paid seats left for these invitations: buy seats in the billing settings, or invite some as free users",
+                  "code": "no-paid-seat-available"
+                }
+              }
+            }
           },
           "429": {
             "description": "Rate limit exceeded - 20 requests per 2 seconds per API key"
