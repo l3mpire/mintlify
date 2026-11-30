@@ -22236,7 +22236,7 @@
       ],
       "post": {
         "summary": "End Lead",
-        "description": "Ends a lead in one campaign, as \"Stop lead\" does in the lemlist app: the lead leaves the campaign's sequence and its pending steps are dropped. An end cannot be undone: resuming the lead does not bring it back.\n\nA paused lead is ended too. The campaign state does not matter.\n\nCalling it on a lead already ended changes nothing and answers `already_ended`.\n\nA lead not launched yet (imported, or waiting for review) cannot be ended (`409`): delete it from the campaign instead.\n\nThis endpoint requires an `emailPro` plan or higher.",
+        "description": "Ends a lead in one campaign, as \"Stop lead\" does in the lemlist app: the lead leaves the campaign's sequence, its pending steps are dropped and its opportunities are deleted. An end cannot be undone: resuming the lead does not bring it back.\n\nA paused lead is ended too. The campaign state does not matter.\n\nCalling it on a lead already ended changes nothing and answers `already_ended`.\n\nA lead not launched yet (imported, or waiting for review) cannot be ended (`409`): delete it from the campaign instead.\n\nThis endpoint requires an `emailPro` plan or higher.",
         "tags": [
           "Leads"
         ],
@@ -22308,7 +22308,7 @@
             "description": "The team's plan is below emailPro"
           },
           "404": {
-            "description": "No lead with this id or email in this campaign",
+            "description": "No lead with this id or email in this campaign, or the campaign is not found or not visible to the API key",
             "content": {
               "application/json": {
                 "example": {

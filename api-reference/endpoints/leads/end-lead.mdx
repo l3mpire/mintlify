@@ -3,8 +3,9 @@ openapi: post /leads/end/{leadIdOrEmail}
 description: Ends a lead in one campaign, as "Stop lead" does in the lemlist app.
 ---
 
-The lead leaves the campaign's sequence and its pending steps are dropped. An
-end cannot be undone: resuming the lead does not bring it back.
+The lead leaves the campaign's sequence, its pending steps are dropped and its
+opportunities are deleted. An end cannot be undone: resuming the lead does not
+bring it back.
 
 - `campaignId` is required: one call ends the lead in one campaign only.
 - A paused lead is ended too.
