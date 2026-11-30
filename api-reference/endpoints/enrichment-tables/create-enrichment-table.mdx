@@ -1,0 +1,13 @@
+---
+openapi: post /v2/enrichment-tables
+description: Creates an enrichment table, with its columns in one call.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+The table starts with the default columns of its `entityType`; `columns` are appended after them, in order. A column's `sources` may name a default column or a column listed before it, by name.
+
+When a column is refused, nothing is created: fix the column and send the call again.

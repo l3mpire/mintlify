@@ -1,0 +1,11 @@
+---
+openapi: get /v2/enrichment-tables/{tableId}
+description: Reads an enrichment table with its columns, their config and their stats.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Action columns (enrichments, AI, formulas) list their output columns under `outputs`; an output's values appear in rows under its `name`. `stats.byStatus` tells how many cells of an action column are done, failed or still running.

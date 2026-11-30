@@ -1,0 +1,11 @@
+---
+openapi: get /v2/enrichment-tables/{tableId}/pushes/{pushId}
+description: Reads the progress of an enrichment table push.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Poll every few seconds until `status` is `done` or `failed`. Counters add up the pages pushed so far; a failed push keeps what its earlier pages pushed and gives `error.code`.

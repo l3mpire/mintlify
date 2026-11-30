@@ -1,0 +1,11 @@
+---
+openapi: get /v2/enrichment-tables/{tableId}/runs/{runId}
+description: Reads the progress of an enrichment table run.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Poll every few seconds until `status` is `done`, then read the results with [Get Enrichment Table Rows](/api-reference/endpoints/enrichment-tables/get-enrichment-table-rows). Failed and skipped cells show in each row's `states`, with their reason.

@@ -1,0 +1,11 @@
+---
+openapi: delete /v2/enrichment-tables/{tableId}/rows
+description: Removes rows of an enrichment table, by id or by search and filters.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Send `rowIds` (up to 1,000) **or** `selection`, never both. This cannot be undone.
