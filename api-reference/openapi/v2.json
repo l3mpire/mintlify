@@ -1518,7 +1518,7 @@
             "required": [
               "code"
             ],
-            "description": "Set once `failed`",
+            "description": "Set once `failed`. `code` is `ENRICHMENT_TABLE_PUSH_STALLED` when the push made no progress for 10 minutes; the rows already pushed stay.",
             "properties": {
               "code": {
                 "type": "string"
@@ -50530,7 +50530,7 @@
       ],
       "get": {
         "summary": "Get Enrichment Table Push",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a push: its status and the counters of the pages pushed so far. Poll it every few seconds until `status` is `done` or `failed`; a failed push keeps what its earlier pages pushed and gives `error.code`.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a push: its status and the counters of the pages pushed so far. Poll it every few seconds until `status` is `done` or `failed`; a failed push keeps what its earlier pages pushed and gives `error.code`. A push with no progress for 10 minutes reads as `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`.",
         "operationId": "getEnrichmentTablePush",
         "tags": [
           "Enrichment Tables"
