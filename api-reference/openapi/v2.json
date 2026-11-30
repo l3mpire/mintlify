@@ -7485,6 +7485,30 @@
               "delete"
             ]
           },
+          "providerSyncError": {
+            "type": "object",
+            "description": "Why the Signal Agent was paused: its signal provider refused its configuration. Present only while `status` is `error`, absent otherwise — a refusal left on an agent that was switched back on is not returned.",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Stable error code of the refusal."
+              },
+              "message": {
+                "type": "string",
+                "description": "Human-readable explanation of the refusal, to relay to the user: the message of `code` alone, in the caller's language. No provider data is interpolated and the provider's raw details are never returned."
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the provider refused the configuration."
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "at"
+            ]
+          },
           "entity": {
             "type": "string",
             "description": "Entity kind the agent tracks",
