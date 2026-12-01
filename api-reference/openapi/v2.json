@@ -7927,7 +7927,7 @@
       },
       "WatchListConfigHistoryEntry": {
         "type": "object",
-        "description": "A past configuration version of a Signal Agent, active during [startDate, endDate).",
+        "description": "A past configuration version of a Signal Agent, active during [startDate, endDate). An agent that pushes to a campaign also gets one entry a week with its configuration unchanged, so its stats cover every period.",
         "properties": {
           "_id": {
             "type": "string",
@@ -7940,12 +7940,12 @@
           },
           "endDate": {
             "type": "string",
-            "description": "When this configuration version was replaced",
+            "description": "When this configuration version was replaced, or when the weekly entry was taken",
             "format": "date-time"
           },
           "createdBy": {
             "type": "string",
-            "description": "User id that made the change"
+            "description": "User id that made the change, or the agent's creator for a weekly entry"
           },
           "name": {
             "type": "string",
@@ -8036,7 +8036,7 @@
               },
               "campaigns": {
                 "type": "array",
-                "description": "Per-campaign breakdown (push_to_campaign agents only)",
+                "description": "Per-campaign breakdown (push_to_campaign agents only). Counts are distinct leads over the entry's own period, so entries compare but do not add up.",
                 "items": {
                   "type": "object"
                 }
@@ -8317,6 +8317,100 @@
           },
           "meta": {
             "$ref": "#/components/schemas/WatchListListMeta"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/WatchListPerformance"
+          }
+        }
+      },
+      "WatchListPerformance": {
+        "type": "object",
+        "description": "Latest per-segment performance of the leads a Signal Agent pushed to its campaigns, taken by a weekly snapshot. It covers the leads pushed during the 8 weeks before the snapshot, with their activity up to it. Absent until a snapshot has run for the agent, for an agent that does not push to a campaign, and for a caller who cannot see one of the campaigns it covers.",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Start of the period the leads were pushed in",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "description": "When the snapshot was taken, end of that period",
+            "format": "date-time"
+          },
+          "campaignIds": {
+            "type": "array",
+            "description": "Campaigns the leads were pushed to",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dimensions": {
+            "type": "object",
+            "description": "One breakdown per lead attribute. Each lists its 20 most frequent values by lead count, lowercased, then `unknown` (leads carrying no value for the attribute) and `others` (every remaining value).",
+            "properties": {
+              "jobTitle": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WatchListPerformanceBucket"
+                }
+              },
+              "location": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WatchListPerformanceBucket"
+                }
+              },
+              "industry": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WatchListPerformanceBucket"
+                }
+              },
+              "companySize": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WatchListPerformanceBucket"
+                }
+              }
+            }
+          }
+        }
+      },
+      "WatchListPerformanceBucket": {
+        "type": "object",
+        "description": "One value of a lead attribute, with the number of distinct leads that reached each stage.",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The attribute value, `unknown` or `others`"
+          },
+          "leads": {
+            "type": "integer",
+            "description": "Leads pushed with this value"
+          },
+          "contacted": {
+            "type": "integer",
+            "description": "Leads that were contacted"
+          },
+          "opened": {
+            "type": "integer",
+            "description": "Leads that opened a message"
+          },
+          "clicked": {
+            "type": "integer",
+            "description": "Leads that clicked a link"
+          },
+          "replied": {
+            "type": "integer",
+            "description": "Leads that replied"
+          },
+          "interested": {
+            "type": "integer",
+            "description": "Leads marked as interested"
+          },
+          "bounced": {
+            "type": "integer",
+            "description": "Leads whose messages bounced"
           }
         }
       },
