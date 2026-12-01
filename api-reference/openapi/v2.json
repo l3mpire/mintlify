@@ -21101,7 +21101,7 @@
       },
       "post": {
         "summary": "Create Lead in Campaign",
-        "description": "Creates a new lead in the campaign, never updates one: a contact that already has a lead in this campaign is refused with `400 LEAD_ALREADY_IN_CAMPAIGN` and nothing is written, on the lead, the contact or the company. Use `PATCH /campaigns/{campaignId}/leads/{leadId}` to change an existing lead. The contact and the company the new lead belongs to may already exist: `updateStrategy` decides how their stored values are updated, and under `fillEmptyOnly` the created lead takes the values the contact kept.",
+        "description": "Creates a new lead in the campaign, never updates one: a contact that already has a lead in this campaign is refused with `409 LEAD_ALREADY_IN_CAMPAIGN` and nothing is written, on the lead, the contact or the company. Use `PATCH /campaigns/{campaignId}/leads/{leadId}` to change an existing lead. The contact and the company the new lead belongs to may already exist: `updateStrategy` decides how their stored values are updated, and under `fillEmptyOnly` the created lead takes the values the contact kept.",
         "tags": [
           "Leads"
         ],
@@ -21369,14 +21369,10 @@
             }
           },
           "400": {
-            "description": "Possible errors: No API key provided / Bad team / Body of your request must be an object / Invalid email address / Invalid LinkedIn URL / LinkedIn URL is not a personal profile / Email address is in the graveyard / Lead already in the campaign (409 from December 1, 2026) / No valid fields to add / Invalid updateStrategy value / The lead's contact doesn't belong to the ABM campaign's company (ABM campaign, contact of another company or of none) / You can't add more than 199 leads to an ABM campaign (JSON body `{\"error\": ...}`)",
+            "description": "Possible errors: No API key provided / Bad team / Body of your request must be an object / Invalid email address / Invalid LinkedIn URL / LinkedIn URL is not a personal profile / Email address is in the graveyard / No valid fields to add / Invalid updateStrategy value / The lead's contact doesn't belong to the ABM campaign's company (ABM campaign, contact of another company or of none) / You can't add more than 199 leads to an ABM campaign (JSON body `{\"error\": ...}`)",
             "content": {
               "text/plain": {
                 "examples": {
-                  "lead-already-in-campaign": {
-                    "summary": "Lead already in the campaign (409 from December 1, 2026)",
-                    "value": "Lead already in the campaign"
-                  },
                   "lead-not-in-abm-company": {
                     "summary": "ABM campaign: the contact belongs to another company, or to none",
                     "value": "The lead's contact doesn't belong to the ABM campaign's company"
@@ -21406,10 +21402,18 @@
             }
           },
           "409": {
-            "description": "Possible errors: Lead already in other campaign / An identifier (email, linkedinUrl or salesnavUrl) already belongs to another contact",
+            "description": "Possible errors: Lead already in the campaign (400 before December 1, 2026) / Lead already in other campaign / An identifier (email, linkedinUrl or salesnavUrl) already belongs to another contact",
             "content": {
               "text/plain": {
-                "example": "Lead already in other campaign"
+                "examples": {
+                  "lead-already-in-campaign": {
+                    "summary": "Lead already in the campaign (400 before December 1, 2026)",
+                    "value": "Lead already in the campaign"
+                  },
+                  "lead-already-in-other-campaign": {
+                    "value": "Lead already in other campaign"
+                  }
+                }
               }
             }
           },
