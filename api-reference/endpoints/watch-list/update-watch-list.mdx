@@ -13,3 +13,7 @@ On a signal type that accepts `crmListIds.in`, send it back as you read it: the 
 
 Use `activate` to change the run status: `activate: false` pauses the agent immediately, `activate: true` activates a draft or reactivates a paused one (which re-runs billing and external watcher setup). A draft cannot be paused. Omit `activate` to leave the status unchanged.
 </Note>
+
+<Note>
+The response is the Signal Agent exactly as [List Signal Agents](/api-reference/endpoints/watch-list/list-watch-lists) returns it — with a `providerSyncError` when the agent is in `error`, plus the configuration `warnings` when it has any.
+</Note>
