@@ -1,6 +1,6 @@
 ---
-openapi: post /v2/enrichment-tables/{tableId}/columns
-description: Appends columns to an enrichment table in one call.
+openapi: post /v2/tables/{tableId}/columns
+description: Appends columns to a table in one call.
 ---
 
 <Note>
@@ -10,4 +10,4 @@ description: Appends columns to an enrichment table in one call.
 
 Refer to other columns by id or name, in `sources` and in `{{Column name}}` references of prompts and formulas. A name shared by several columns answers `400` `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS` with their ids in `details.columnIds`: use an id instead.
 
-Adding a column runs nothing: start a run with [Run Enrichment Table](/api-reference/endpoints/enrichment-tables/run-enrichment-table).
+Adding a column runs nothing: start a run with [Run Table](/api-reference/endpoints/tables/run-table).
