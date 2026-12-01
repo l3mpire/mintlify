@@ -10,6 +10,6 @@ description: Pushes rows of an enrichment table to your contacts, companies or a
 
 `target` must fit the table: `contacts` or `campaign` for a contact table, `companies` for a company table. Map each column to a field; a campaign push maps `email` or `linkedinUrl`.
 
-Send `dryRun: true` first: it counts what the push would create, update and skip, writing nothing. Either way the push runs in the background: the call answers `202`, then poll [Get Enrichment Table Push](/api-reference/endpoints/enrichment-tables/get-enrichment-table-push) until `status` is `done` or `failed`.
+Send `dryRun: true` first: it counts what the push would create, update and skip, writing nothing. Either way the push runs in the background: the call answers `202`, then poll [Get Enrichment Table Push](/api-reference/endpoints/enrichment-tables/get-enrichment-table-push) until `status` is `done` or `failed`. A push whose process died resumes automatically from its last page; after 3 tries it ends `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`. Rows already pushed stay, and a resumed page's counts may be added twice.
 
 Every push, dry runs included, counts against the bulk rate limit: 10 calls per 10 seconds per team.

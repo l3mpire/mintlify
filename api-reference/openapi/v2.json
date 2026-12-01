@@ -1221,11 +1221,12 @@
       },
       "EnrichmentTableRunStatus": {
         "type": "string",
-        "description": "`launching` while the cells are queued, `running` while they run, `done` once every cell ended.",
+        "description": "`launching` while the cells are queued, `running` while they run, `done` once every cell ended, `failed` when the launch failed after 3 tries. A run start always answers `launching`.",
         "enum": [
           "launching",
           "running",
-          "done"
+          "done",
+          "failed"
         ]
       },
       "EnrichmentTableRunStart": {
@@ -1320,7 +1321,20 @@
           "endedAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Set once `done`"
+            "description": "Set once `done` or `failed`"
+          },
+          "error": {
+            "type": "object",
+            "description": "Set once `failed`: the launch was lost and its 3 automatic tries failed; cells already queued still run.",
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "`ENRICHMENT_TABLE_RUN_LAUNCH_FAILED`"
+              }
+            }
           }
         }
       },
@@ -1518,7 +1532,7 @@
             "required": [
               "code"
             ],
-            "description": "Set once `failed`. `code` is `ENRICHMENT_TABLE_PUSH_STALLED` when the push made no progress for 10 minutes; the rows already pushed stay.",
+            "description": "Set once `failed`. `code` is `ENRICHMENT_TABLE_PUSH_STALLED` when the push's process died and 3 automatic resumes failed; the rows already pushed stay.",
             "properties": {
               "code": {
                 "type": "string"
@@ -50173,7 +50187,7 @@
       ],
       "post": {
         "summary": "Run Enrichment Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRuns the action columns of a table (enrichments, AI, formulas) on its rows. Runs spend credits: send `dryRun: true` first to get the most credits the run can use, without starting it.\n\nWithout `dryRun`, the run starts in the background and the call answers `202` at once with its `runId`: poll [Get Enrichment Table Run](/api-reference/endpoints/enrichment-tables/get-enrichment-table-run) until `status` is `done`, then read the rows. Cells already `done` are skipped unless `force` is set. A run cannot be cancelled.\n\nEvery run except one naming a single row counts against the bulk rate limit (10 calls per 10 seconds per team).",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRuns the action columns of a table (enrichments, AI, formulas) on its rows. Runs spend credits: send `dryRun: true` first to get the most credits the run can use, without starting it.\n\nWithout `dryRun`, the run starts in the background and the call answers `202` at once with its `runId`: poll [Get Enrichment Table Run](/api-reference/endpoints/enrichment-tables/get-enrichment-table-run) until `status` is `done` or `failed`, then read the rows. Cells already `done` are skipped unless `force` is set. A run cannot be cancelled.\n\nEvery run except one naming a single row counts against the bulk rate limit (10 calls per 10 seconds per team).",
         "operationId": "runEnrichmentTable",
         "tags": [
           "Enrichment Tables"
@@ -50304,7 +50318,7 @@
       ],
       "get": {
         "summary": "Get Enrichment Table Run",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a run: its status and its cells by status. Poll it every few seconds until `status` is `done`, then read the rows with [Get Enrichment Table Rows](/api-reference/endpoints/enrichment-tables/get-enrichment-table-rows): failed cells show in `states` with their reason.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a run: its status and its cells by status. Poll it every few seconds until `status` is `done` or `failed`, then read the rows with [Get Enrichment Table Rows](/api-reference/endpoints/enrichment-tables/get-enrichment-table-rows): failed cells show in `states` with their reason. A lost launch is retried automatically; after 3 tries the run ends `failed` with `error.code` (`ENRICHMENT_TABLE_RUN_LAUNCH_FAILED`), and cells already queued still run.",
         "operationId": "getEnrichmentTableRun",
         "tags": [
           "Enrichment Tables"
@@ -50397,7 +50411,7 @@
       ],
       "post": {
         "summary": "Push Enrichment Table Rows",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nPushes rows to your contacts (a contact table), your companies (a company table), or a campaign as leads (a contact table), mapping each column to a field.\n\nThe push runs in the background: the call answers `202` with the push, `running`. Poll [Get Enrichment Table Push](/api-reference/endpoints/enrichment-tables/get-enrichment-table-push) until `status` is `done` or `failed`. Send `dryRun: true` first to count what the push would create, update and skip, writing nothing.\n\nEvery push, dry runs included, counts against the bulk rate limit (10 calls per 10 seconds per team).",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nPushes rows to your contacts (a contact table), your companies (a company table), or a campaign as leads (a contact table), mapping each column to a field.\n\nThe push runs in the background: the call answers `202` with the push, `running`. Poll [Get Enrichment Table Push](/api-reference/endpoints/enrichment-tables/get-enrichment-table-push) until `status` is `done` or `failed`. Send `dryRun: true` first to count what the push would create, update and skip, writing nothing.\n\nA push whose process died resumes automatically from its last page; after 3 tries it ends `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`. Rows already pushed stay, and a resumed page's counts may be added twice.\n\nEvery push, dry runs included, counts against the bulk rate limit (10 calls per 10 seconds per team).",
         "operationId": "pushEnrichmentTableRows",
         "tags": [
           "Enrichment Tables"
@@ -50530,7 +50544,7 @@
       ],
       "get": {
         "summary": "Get Enrichment Table Push",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a push: its status and the counters of the pages pushed so far. Poll it every few seconds until `status` is `done` or `failed`; a failed push keeps what its earlier pages pushed and gives `error.code`. A push with no progress for 10 minutes reads as `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a push: its status and the counters of the pages pushed so far. Poll it every few seconds until `status` is `done` or `failed`; a failed push keeps what its earlier pages pushed and gives `error.code`. A push whose process died resumes automatically from its last page; after 3 tries it ends `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`. Rows already pushed stay, and a resumed page's counts may be added twice.",
         "operationId": "getEnrichmentTablePush",
         "tags": [
           "Enrichment Tables"
