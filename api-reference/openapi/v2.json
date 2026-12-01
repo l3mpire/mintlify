@@ -524,7 +524,7 @@
         "properties": {
           "sources": {
             "type": "object",
-            "description": "Input columns of an enrichment, by role: each a column id or name. A column created in the same request may be named if listed before.",
+            "description": "Input columns of an enrichment, by role: each a column id or name. A column created in the same request may be named if listed before. On update, merged over the current sources: only the roles sent change.",
             "properties": {
               "firstName": {
                 "type": "string",
@@ -575,7 +575,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Options of a `select` column"
+            "description": "Options of a `select` column; on any other type the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"options\"]`"
           },
           "prompt": {
             "type": "string",
@@ -48966,7 +48966,7 @@
             }
           },
           "400": {
-            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`.",
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select`, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49387,7 +49387,7 @@
             }
           },
           "400": {
-            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`.",
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select`, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49475,7 +49475,7 @@
       ],
       "patch": {
         "summary": "Update Enrichment Table Column",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRenames a column or changes its config. An AI column's prompt fields are merged over its current settings. An output column can be renamed only. Answers the whole table.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRenames a column or changes its config. An AI column's prompt fields are merged over its current settings, and `sources` over its current sources: only the roles sent change. An output column can be renamed only. Answers the whole table.",
         "operationId": "updateEnrichmentTableColumn",
         "tags": [
           "Enrichment Tables"
@@ -49593,7 +49593,7 @@
             }
           },
           "400": {
-            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`. `ENRICHMENT_TABLE_COLUMN_IS_OUTPUT` when the config of an output column is changed.",
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select`, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`. `ENRICHMENT_TABLE_COLUMN_IS_OUTPUT` when the config of an output column is changed.",
             "content": {
               "application/json": {
                 "schema": {
