@@ -24581,7 +24581,7 @@
     "/contacts/push-from-people-database": {
       "post": {
         "summary": "Push People database to contacts",
-        "description": "Pushes people from the People Database into your contacts, optionally adding them to a static contact list. Send `profileIds` to push a hand-picked selection, or `filters` to push every person a search matches. When both are sent, `profileIds` is used and `filters` is ignored.\n\n**Caps**: 1,000 `profileIds` per call; more are refused with a 400. A `filters` push reads at most the first 1,000 people the search matches, or 10,000 for teams in the extended-selection beta. Free-trial and freemium teams are capped lower, at one page (100 people), matching the search window their plan allows. When the search matches more people than the cap, the response carries `matchedTotal` and its `message` says so: narrow the search to push the rest.\n\n**Search quota**: a `filters` push spends one search of the team's 24h People Database search quota, whatever the number of people pushed, before any person is read. A `profileIds` push spends none. A request refused with a 400 or a 403 spends none either: the `notInCrm` filter, a dynamic `listId` and a refused enrichment are checked before the search is spent.\n\n**Duplicates**: people are matched and de-duplicated by LinkedIn profile, so pushing someone already in your contacts updates that contact rather than creating a second one.\n\n**Permission**: without the \"Create contacts\" permission on the API key's user, people not yet in your contacts are skipped; contacts that already exist are still updated.\n\n**Duration**: the call is synchronous and answers once every contact is written. A 10,000-person push can take up to about a minute, so set your HTTP client timeout accordingly.",
+        "description": "Pushes people from the People Database into your contacts, optionally adding them to a static contact list. Send `profileIds` to push a hand-picked selection, or `filters` to push every person a search matches. Send one of the two: both at once answer 400 (`PEOPLE_DATABASE_PUSH_ONE_SOURCE`).\n\n**Caps**: 1,000 `profileIds` per call; more are refused with a 400. A `filters` push reads at most the first 10,000 people the search matches. Free-trial and freemium teams are capped lower, at one page (100 people), matching the search window their plan allows. When the search matches more people than the cap, the response carries `matchedTotal` and its `message` says so: narrow the search to push the rest.\n\n**Search quota**: a `filters` push spends one search of the team's 24h People Database search quota, whatever the number of people pushed, before any person is read. A `profileIds` push spends none. A request refused with a 400 or a 403 spends none either: the `notInCrm` filter, a dynamic `listId` and a refused enrichment are checked before the search is spent.\n\n**Duplicates**: people are matched and de-duplicated by LinkedIn profile, so pushing someone already in your contacts updates that contact rather than creating a second one.\n\n**Permission**: without the \"Create contacts\" permission on the API key's user, people not yet in your contacts are skipped; contacts that already exist are still updated.\n\n**Duration**: a `profileIds` push answers 200 with the summary once every contact is written. A `filters` push runs in the background: the call answers 202 with an `asyncOperationId` as soon as the push starts, and the summary becomes the `result` of that operation, read with [Get an async operation](/api-reference/endpoints/async-operations/get-async-operation) (`waitSeconds` holds the call until the push ends). One `filters` push per user runs at a time: a second one answers 409 and spends no search.",
         "operationId": "pushPeopleDatabaseToContacts",
         "tags": ["People Database"],
         "requestBody": {
@@ -24597,13 +24597,13 @@
                     "minItems": 1,
                     "maxItems": 1000,
                     "items": { "type": "string" },
-                    "description": "People Database people to push, 1 to 1,000 per call: the `_id` of each result of `POST /database/people`. Use it for a hand-picked selection; it spends no search. More than 1,000 ids are refused with a 400. Takes precedence over `filters` when both are sent."
+                    "description": "People Database people to push, 1 to 1,000 per call: the `_id` of each result of `POST /database/people`. Use it for a hand-picked selection; it spends no search. More than 1,000 ids are refused with a 400. Not combinable with `filters`."
                   },
                   "filters": {
                     "type": "array",
                     "minItems": 1,
                     "items": { "$ref": "#/components/schemas/PersonaFilter" },
-                    "description": "A People Database search, with the same filter objects as `POST /database/people` (`filterId`, `in`, `out`). Every person the search matches is pushed, up to the cap described above, and the push spends one search of the 24h quota. Filter ids come from `GET /database/filters`. The `notInCrm` filter is refused with a 400: push the results of such a search with `profileIds` instead. Ignored when `profileIds` is sent."
+                    "description": "A People Database search, with the same filter objects as `POST /database/people` (`filterId`, `in`, `out`). Every person the search matches is pushed, up to the cap described above, and the push spends one search of the 24h quota. Filter ids come from `GET /database/filters`. The `notInCrm` filter is refused with a 400: push the results of such a search with `profileIds` instead. Not combinable with `profileIds`."
                   },
                   "enrichFeatures": {
                     "type": "array",
@@ -24640,7 +24640,7 @@
         },
         "responses": {
           "200": {
-            "description": "Push summary",
+            "description": "Push summary of a `profileIds` push",
             "content": {
               "application/json": {
                 "schema": {
@@ -24697,8 +24697,39 @@
               }
             }
           },
+          "202": {
+            "description": "A `filters` push started in the background. Follow it with [Get an async operation](/api-reference/endpoints/async-operations/get-async-operation): once `done`, its `result` carries the push summary, with the same fields as the 200.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "asyncOperationId",
+                    "status"
+                  ],
+                  "properties": {
+                    "asyncOperationId": {
+                      "type": "string",
+                      "description": "The operation to read with `GET /async-operations/{asyncOperationId}`"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "running"
+                      ],
+                      "description": "Always `running` at the start"
+                    }
+                  }
+                },
+                "example": {
+                  "asyncOperationId": "aop_ExAmPlE7k2M9q4R1x",
+                  "status": "running"
+                }
+              }
+            }
+          },
           "400": {
-            "description": "No `profileIds` and no `filters`, more than 1,000 `profileIds`, `filters` the search refuses, the `notInCrm` filter, a dynamic `listId`, or a malformed field (an `enrichFeatures` value other than `find_email` or `find_phone`, a `listId` without the `clt_` prefix). `filters` are checked strictly: a filter the API does not know answers `API_INVALID_FILTERS` instead of being ignored, so a mistyped `filterId` never pushes a wider search than you asked for. The same code answers a filter the leads search or the API does not offer, an `in` or `out` that is not an array of strings, and a beta filter your team has no access to. A coded error carries its code in `error` and a human-readable `message`; the others carry the message in `error` only.",
+            "description": "No `profileIds` and no `filters`, both at once (`PEOPLE_DATABASE_PUSH_ONE_SOURCE`), more than 1,000 `profileIds`, `filters` the search refuses, the `notInCrm` filter, a dynamic `listId`, or a malformed field (an `enrichFeatures` value other than `find_email` or `find_phone`, a `listId` without the `clt_` prefix). `filters` are checked strictly: a filter the API does not know answers `API_INVALID_FILTERS` instead of being ignored, so a mistyped `filterId` never pushes a wider search than you asked for. The same code answers a filter the leads search or the API does not offer, an `in` or `out` that is not an array of strings, and a beta filter your team has no access to. A coded error carries its code in `error` and a human-readable `message`; the others carry the message in `error` only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24769,6 +24800,247 @@
             "content": {
               "application/json": {
                 "example": { "error": "Method not allowed" }
+              }
+            }
+          },
+          "409": {
+            "description": "`PEOPLE_DATABASE_PUSH_ALREADY_RUNNING`: a `filters` push of the same user is still running. Wait for its operation to end, then push again. No search is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "PEOPLE_DATABASE_PUSH_ALREADY_RUNNING",
+                  "message": "A push is already running. We will let you know when it is done."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`PEOPLE_DATABASE_PUSH_SHUTTING_DOWN`: the server is restarting. Send the same request again in a moment. No search is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "PEOPLE_DATABASE_PUSH_SHUTTING_DOWN",
+                  "message": "The server is restarting. Start the push again in a moment."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/async-operations/{asyncOperationId}": {
+      "get": {
+        "summary": "Get an async operation",
+        "description": "Reads work an endpoint started in the background, from the `asyncOperationId` it answered with a 202 (for example a `filters` push to contacts).\n\n**Status**: `pending` or `running` while the work goes on, then `done` (read `result`), `failed` (read `error`) or `interrupted`: the server restarted before the end, so send the same request again to finish the work.\n\n**Waiting**: pass `waitSeconds` (up to 60) to hold the call until the operation ends, so a client follows it in one or two calls instead of polling.\n\n**Scope**: any member of your team can read your team's operations; another team's id answers 404. Operations are kept 7 days.",
+        "operationId": "getAsyncOperation",
+        "tags": [
+          "Async Operations"
+        ],
+        "parameters": [
+          {
+            "name": "asyncOperationId",
+            "in": "path",
+            "required": true,
+            "description": "The `asyncOperationId` an endpoint answered with a 202",
+            "example": "aop_ExAmPlE7k2M9q4R1x",
+            "schema": {
+              "type": "string",
+              "pattern": "^aop_[a-zA-Z0-9]{17}$"
+            }
+          },
+          {
+            "name": "waitSeconds",
+            "in": "query",
+            "required": false,
+            "description": "Hold the call up to this many seconds for the operation to end; omit to read it once",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "type",
+                        "status",
+                        "startedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The operation id"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "peopleDatabase.pushContacts"
+                          ],
+                          "description": "The work behind the operation; it sets the keys of `result`"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "running",
+                            "done",
+                            "failed",
+                            "interrupted"
+                          ]
+                        },
+                        "progress": {
+                          "type": "object",
+                          "description": "How far the work went, when the operation reports it",
+                          "properties": {
+                            "step": {
+                              "type": "string"
+                            },
+                            "done": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "result": {
+                          "type": "object",
+                          "description": "Once `done`: small values (counts, a link), keyed by `type`. For `peopleDatabase.pushContacts`, the push summary of [Push People database to contacts](/api-reference/endpoints/people-database/push-people-to-contacts)",
+                          "additionalProperties": {
+                            "oneOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "boolean"
+                              }
+                            ]
+                          }
+                        },
+                        "error": {
+                          "type": "object",
+                          "description": "Once `failed`: the error code to act on, and its message",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "endedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Set once the operation ended"
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "Running": {
+                    "value": {
+                      "data": {
+                        "id": "aop_ExAmPlE7k2M9q4R1x",
+                        "type": "peopleDatabase.pushContacts",
+                        "status": "running",
+                        "startedAt": "2026-01-15T10:00:00.000Z"
+                      }
+                    }
+                  },
+                  "Done": {
+                    "value": {
+                      "data": {
+                        "id": "aop_ExAmPlE7k2M9q4R1x",
+                        "type": "peopleDatabase.pushContacts",
+                        "status": "done",
+                        "result": {
+                          "message": "Pushed 1000 of 4520 matching people from the People Database (cap 1000); narrow the search to capture the rest",
+                          "count": 1000,
+                          "insertedCount": 990,
+                          "updatedCount": 6,
+                          "unchangedCount": 4,
+                          "matchedTotal": 4520
+                        },
+                        "startedAt": "2026-01-15T10:00:00.000Z",
+                        "endedAt": "2026-01-15T10:00:25.000Z"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`ASYNC_OPERATION_INVALID_REQUEST`: a malformed `asyncOperationId`, or a `waitSeconds` that is not an integer from 0 to 60",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Invalid operation id or waitSeconds",
+                  "code": "ASYNC_OPERATION_INVALID_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The authentication you supplied is incorrect",
+            "content": {
+              "text/plain": {
+                "example": "The authentication you supplied is incorrect"
+              }
+            }
+          },
+          "404": {
+            "description": "`ASYNC_OPERATION_NOT_FOUND`: no operation with this id in your team, or it expired after 7 days",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "No operation found for this id",
+                  "code": "ASYNC_OPERATION_NOT_FOUND"
+                }
               }
             }
           }
