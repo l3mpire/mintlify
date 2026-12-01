@@ -17,7 +17,7 @@
   ],
   "tags": [
     {
-      "name": "Enrichment Tables",
+      "name": "Tables",
       "description": "Spreadsheet-like tables of contacts or companies whose columns find emails and phones, call AI, compute formulas and enrich firmographics, row by row.\n\nBuild a table end to end with the API: create it, add rows and columns, run its action columns, read the rows, then push them to your contacts, companies or a campaign. A column is named by its id or its name.\n\n**Beta**: every endpoint requires the `enrichmentTables` beta on your team (`403 BETA_NOT_ENABLED` otherwise). Runs and pushes are asynchronous: start one, then poll its GET endpoint until it ends. Runs spend credits: estimate first with `dryRun: true`."
     },
     {
@@ -43,7 +43,7 @@
     "schemas": {
       "EnrichmentTableError": {
         "type": "object",
-        "description": "Error envelope returned by the enrichment table endpoints.",
+        "description": "Error envelope returned by the table endpoints.",
         "required": [
           "error"
         ],
@@ -1237,7 +1237,7 @@
         "properties": {
           "runId": {
             "type": "string",
-            "description": "Poll it with Get Enrichment Table Run"
+            "description": "Poll it with Get Table Run"
           },
           "status": {
             "$ref": "#/components/schemas/EnrichmentTableRunStatus"
@@ -48795,13 +48795,13 @@
         }
       }
     },
-    "/v2/enrichment-tables": {
+    "/v2/tables": {
       "get": {
-        "summary": "List Enrichment Tables",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nLists the live tables of your team, most recently updated first, without their columns. Read one with [Get Enrichment Table](/api-reference/endpoints/enrichment-tables/get-enrichment-table).",
-        "operationId": "listEnrichmentTables",
+        "summary": "List Tables",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nLists the live tables of your team, most recently updated first, without their columns. Read one with [Get Table](/api-reference/endpoints/tables/get-table).",
+        "operationId": "listTables",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "responses": {
           "200": {
@@ -48840,11 +48840,11 @@
         }
       },
       "post": {
-        "summary": "Create Enrichment Table",
+        "summary": "Create Table",
         "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nCreates a table with the default columns of its entity type, then appends `columns` in order. A column's `sources` may name a default column or a column listed before it. When a column is refused, no table is created.\n\nA team holds at most 200 tables, a table at most 175 columns and 100,000 rows.",
-        "operationId": "createEnrichmentTable",
+        "operationId": "createTable",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "requestBody": {
           "required": true,
@@ -49027,7 +49027,7 @@
         }
       }
     },
-    "/v2/enrichment-tables/{tableId}": {
+    "/v2/tables/{tableId}": {
       "parameters": [
         {
           "name": "tableId",
@@ -49041,11 +49041,11 @@
         }
       ],
       "get": {
-        "summary": "Get Enrichment Table",
+        "summary": "Get Table",
         "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads a table with its columns in display order, their config and their stats. Action columns list their output columns under `outputs`.",
-        "operationId": "getEnrichmentTable",
+        "operationId": "getTable",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "responses": {
           "200": {
@@ -49173,11 +49173,11 @@
         }
       },
       "delete": {
-        "summary": "Delete Enrichment Table",
+        "summary": "Delete Table",
         "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nDeletes a table and all its rows. This cannot be undone.",
-        "operationId": "deleteEnrichmentTable",
+        "operationId": "deleteTable",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "responses": {
           "200": {
@@ -49230,7 +49230,7 @@
         }
       }
     },
-    "/v2/enrichment-tables/{tableId}/columns": {
+    "/v2/tables/{tableId}/columns": {
       "parameters": [
         {
           "name": "tableId",
@@ -49244,11 +49244,11 @@
         }
       ],
       "post": {
-        "summary": "Add Enrichment Table Columns",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nAppends columns to a table in one write, in order. A column's `sources` may name a column of the table or one listed before it, by id or name, but not an output column. Answers the whole table.\n\nAdding a column runs nothing: start a run with [Run Enrichment Table](/api-reference/endpoints/enrichment-tables/run-enrichment-table).",
-        "operationId": "addEnrichmentTableColumns",
+        "summary": "Add Table Columns",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nAppends columns to a table in one write, in order. A column's `sources` may name a column of the table or one listed before it, by id or name, but not an output column. Answers the whole table.\n\nAdding a column runs nothing: start a run with [Run Table](/api-reference/endpoints/tables/run-table).",
+        "operationId": "addTableColumns",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "requestBody": {
           "required": true,
@@ -49450,7 +49450,7 @@
         }
       }
     },
-    "/v2/enrichment-tables/{tableId}/columns/{column}": {
+    "/v2/tables/{tableId}/columns/{column}": {
       "parameters": [
         {
           "name": "tableId",
@@ -49474,11 +49474,11 @@
         }
       ],
       "patch": {
-        "summary": "Update Enrichment Table Column",
+        "summary": "Update Table Column",
         "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRenames a column or changes its config. An AI column's prompt fields are merged over its current settings, and `sources` over its current sources: only the roles sent change. An output column can be renamed only. Answers the whole table.",
-        "operationId": "updateEnrichmentTableColumn",
+        "operationId": "updateTableColumn",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "requestBody": {
           "required": true,
@@ -49656,11 +49656,11 @@
         }
       },
       "delete": {
-        "summary": "Delete Enrichment Table Column",
+        "summary": "Delete Table Column",
         "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRemoves a column, its output columns and their values. Answers the whole table.",
-        "operationId": "deleteEnrichmentTableColumn",
+        "operationId": "deleteTableColumn",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "responses": {
           "200": {
@@ -49785,7 +49785,7 @@
         }
       }
     },
-    "/v2/enrichment-tables/{tableId}/rows": {
+    "/v2/tables/{tableId}/rows": {
       "parameters": [
         {
           "name": "tableId",
@@ -49799,11 +49799,11 @@
         }
       ],
       "get": {
-        "summary": "Get Enrichment Table Rows",
+        "summary": "Get Table Rows",
         "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads a page of rows, narrowed by `search` and `filterState`, in the `sort` order (the table's order by default). Each row keys its non-empty values by column name; `states` gives the status of its action cells that are not `done`.\n\nPage with `after`: pass the `nextCursor` of the previous page, with the same query.",
-        "operationId": "getEnrichmentTableRows",
+        "operationId": "getTableRows",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "parameters": [
           {
@@ -49965,11 +49965,11 @@
         }
       },
       "post": {
-        "summary": "Add Enrichment Table Rows",
+        "summary": "Add Table Rows",
         "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nInserts 1 to 1,000 rows, each an object of values keyed by column name or id; a name shared by several columns is refused, use the id. Values are checked against their column type; keys matching no column are dropped and listed in `droppedFields`. A top-level `externalId` skips a row the table already holds.\n\nAt most 150 calls per minute per team; a table holds at most 100,000 rows.",
-        "operationId": "addEnrichmentTableRows",
+        "operationId": "addTableRows",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "requestBody": {
           "required": true,
@@ -50085,11 +50085,11 @@
         }
       },
       "delete": {
-        "summary": "Delete Enrichment Table Rows",
+        "summary": "Delete Table Rows",
         "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRemoves rows: up to 1,000 by `rowIds`, or every row a `selection` matches. Send exactly one of them. This cannot be undone.",
-        "operationId": "deleteEnrichmentTableRows",
+        "operationId": "deleteTableRows",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "requestBody": {
           "required": true,
@@ -50158,7 +50158,7 @@
         }
       }
     },
-    "/v2/enrichment-tables/{tableId}/runs": {
+    "/v2/tables/{tableId}/runs": {
       "parameters": [
         {
           "name": "tableId",
@@ -50172,11 +50172,11 @@
         }
       ],
       "post": {
-        "summary": "Run Enrichment Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRuns the action columns of a table (enrichments, AI, formulas) on its rows. Runs spend credits: send `dryRun: true` first to get the most credits the run can use, without starting it.\n\nWithout `dryRun`, the run starts in the background and the call answers `202` at once with its `runId`: poll [Get Enrichment Table Run](/api-reference/endpoints/enrichment-tables/get-enrichment-table-run) until `status` is `done`, then read the rows. Cells already `done` are skipped unless `force` is set. A run cannot be cancelled.\n\nEvery run except one naming a single row counts against the bulk rate limit (10 calls per 10 seconds per team).",
-        "operationId": "runEnrichmentTable",
+        "summary": "Run Table",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRuns the action columns of a table (enrichments, AI, formulas) on its rows. Runs spend credits: send `dryRun: true` first to get the most credits the run can use, without starting it.\n\nWithout `dryRun`, the run starts in the background and the call answers `202` at once with its `runId`: poll [Get Table Run](/api-reference/endpoints/tables/get-table-run) until `status` is `done`, then read the rows. Cells already `done` are skipped unless `force` is set. A run cannot be cancelled.\n\nEvery run except one naming a single row counts against the bulk rate limit (10 calls per 10 seconds per team).",
+        "operationId": "runTable",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "requestBody": {
           "required": true,
@@ -50279,7 +50279,7 @@
         }
       }
     },
-    "/v2/enrichment-tables/{tableId}/runs/{runId}": {
+    "/v2/tables/{tableId}/runs/{runId}": {
       "parameters": [
         {
           "name": "tableId",
@@ -50295,7 +50295,7 @@
           "name": "runId",
           "in": "path",
           "required": true,
-          "description": "Run id, as returned by Run Enrichment Table",
+          "description": "Run id, as returned by Run Table",
           "schema": {
             "type": "string"
           },
@@ -50303,11 +50303,11 @@
         }
       ],
       "get": {
-        "summary": "Get Enrichment Table Run",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a run: its status and its cells by status. Poll it every few seconds until `status` is `done`, then read the rows with [Get Enrichment Table Rows](/api-reference/endpoints/enrichment-tables/get-enrichment-table-rows): failed cells show in `states` with their reason.",
-        "operationId": "getEnrichmentTableRun",
+        "summary": "Get Table Run",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a run: its status and its cells by status. Poll it every few seconds until `status` is `done`, then read the rows with [Get Table Rows](/api-reference/endpoints/tables/get-table-rows): failed cells show in `states` with their reason.",
+        "operationId": "getTableRun",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "responses": {
           "200": {
@@ -50382,7 +50382,7 @@
         }
       }
     },
-    "/v2/enrichment-tables/{tableId}/pushes": {
+    "/v2/tables/{tableId}/pushes": {
       "parameters": [
         {
           "name": "tableId",
@@ -50396,11 +50396,11 @@
         }
       ],
       "post": {
-        "summary": "Push Enrichment Table Rows",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nPushes rows to your contacts (a contact table), your companies (a company table), or a campaign as leads (a contact table), mapping each column to a field.\n\nThe push runs in the background: the call answers `202` with the push, `running`. Poll [Get Enrichment Table Push](/api-reference/endpoints/enrichment-tables/get-enrichment-table-push) until `status` is `done` or `failed`. Send `dryRun: true` first to count what the push would create, update and skip, writing nothing.\n\nEvery push, dry runs included, counts against the bulk rate limit (10 calls per 10 seconds per team).",
-        "operationId": "pushEnrichmentTableRows",
+        "summary": "Push Table Rows",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nPushes rows to your contacts (a contact table), your companies (a company table), or a campaign as leads (a contact table), mapping each column to a field.\n\nThe push runs in the background: the call answers `202` with the push, `running`. Poll [Get Table Push](/api-reference/endpoints/tables/get-table-push) until `status` is `done` or `failed`. Send `dryRun: true` first to count what the push would create, update and skip, writing nothing.\n\nEvery push, dry runs included, counts against the bulk rate limit (10 calls per 10 seconds per team).",
+        "operationId": "pushTableRows",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "requestBody": {
           "required": true,
@@ -50505,7 +50505,7 @@
         }
       }
     },
-    "/v2/enrichment-tables/{tableId}/pushes/{pushId}": {
+    "/v2/tables/{tableId}/pushes/{pushId}": {
       "parameters": [
         {
           "name": "tableId",
@@ -50521,7 +50521,7 @@
           "name": "pushId",
           "in": "path",
           "required": true,
-          "description": "Push id, as returned by Push Enrichment Table Rows",
+          "description": "Push id, as returned by Push Table Rows",
           "schema": {
             "type": "string"
           },
@@ -50529,11 +50529,11 @@
         }
       ],
       "get": {
-        "summary": "Get Enrichment Table Push",
+        "summary": "Get Table Push",
         "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a push: its status and the counters of the pages pushed so far. Poll it every few seconds until `status` is `done` or `failed`; a failed push keeps what its earlier pages pushed and gives `error.code`. A push with no progress for 10 minutes reads as `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`.",
-        "operationId": "getEnrichmentTablePush",
+        "operationId": "getTablePush",
         "tags": [
-          "Enrichment Tables"
+          "Tables"
         ],
         "responses": {
           "200": {

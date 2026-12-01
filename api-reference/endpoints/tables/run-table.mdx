@@ -1,6 +1,6 @@
 ---
-openapi: post /v2/enrichment-tables/{tableId}/runs
-description: Runs the action columns of an enrichment table, or estimates their credits.
+openapi: post /v2/tables/{tableId}/runs
+description: Runs the action columns of a table, or estimates their credits.
 ---
 
 <Note>
@@ -17,4 +17,4 @@ Runs spend credits. Estimate first: the same body with `dryRun: true` answers `2
 | `{ "columns": ["Find email"], "limit": 10 }` | one column, on the first 10 rows |
 | `{ "rowIds": [...] }` or `{ "selection": {...} }` | every action column, on those rows |
 
-Without `dryRun`, the run starts in the background and the call answers `202` with a `runId`. Poll [Get Enrichment Table Run](/api-reference/endpoints/enrichment-tables/get-enrichment-table-run) until `status` is `done`. A run cannot be cancelled.
+Without `dryRun`, the run starts in the background and the call answers `202` with a `runId`. Poll [Get Table Run](/api-reference/endpoints/tables/get-table-run) until `status` is `done`. A run cannot be cancelled.
