@@ -41,7 +41,7 @@
       }
     },
     "schemas": {
-      "EnrichmentTableError": {
+      "TableError": {
         "type": "object",
         "description": "Error envelope returned by the table endpoints.",
         "required": [
@@ -63,7 +63,7 @@
           }
         }
       },
-      "EnrichmentTableEntityType": {
+      "TableEntityType": {
         "type": "string",
         "description": "What a row of the table is: a person (`contact`) or a company (`company`).",
         "enum": [
@@ -71,7 +71,7 @@
           "company"
         ]
       },
-      "EnrichmentTableColumnType": {
+      "TableColumnType": {
         "type": "string",
         "description": "Column type. Data types hold values you write (`text`, `number`, `date`, `url`, `email`, `select`, `score`, `rating`, `boolean`); action types compute them when run: `findEmail`, `findPhone`, `verify`, `linkedin`, `firmographics` (enrichments), `aiPrompt` (AI column), `formula`.",
         "enum": [
@@ -93,7 +93,7 @@
           "formula"
         ]
       },
-      "EnrichmentTableColumnRole": {
+      "TableColumnRole": {
         "type": "string",
         "description": "Which enrichment input a data column feeds. `linkedinUrl`, `linkedinUrlSalesNav` and `companyLinkedinUrl` need a `url` column, `email` an `email` column, the others a `text` column.",
         "enum": [
@@ -109,7 +109,7 @@
           "location"
         ]
       },
-      "EnrichmentTableOutputType": {
+      "TableOutputType": {
         "type": "string",
         "description": "Type of the values a formula returns.",
         "enum": [
@@ -122,7 +122,7 @@
           "boolean"
         ]
       },
-      "EnrichmentTableCellStatus": {
+      "TableCellStatus": {
         "type": "string",
         "description": "Status of an action cell.",
         "enum": [
@@ -135,7 +135,7 @@
           "empty"
         ]
       },
-      "EnrichmentTableSummary": {
+      "TableSummary": {
         "type": "object",
         "required": [
           "id",
@@ -154,7 +154,7 @@
             "type": "string"
           },
           "entityType": {
-            "$ref": "#/components/schemas/EnrichmentTableEntityType"
+            "$ref": "#/components/schemas/TableEntityType"
           },
           "rowCount": {
             "type": "integer"
@@ -169,7 +169,7 @@
           }
         }
       },
-      "EnrichmentTableColumnOutput": {
+      "TableColumnOutput": {
         "type": "object",
         "description": "An output column of an action column. Its values appear in rows under its `name`.",
         "required": [
@@ -195,7 +195,7 @@
           }
         }
       },
-      "EnrichmentTableAiOutputConfig": {
+      "TableAiOutputConfig": {
         "type": "object",
         "nullable": true,
         "description": "Shape of an AI column answer.",
@@ -243,7 +243,7 @@
           }
         }
       },
-      "EnrichmentTableColumnConfig": {
+      "TableColumnConfig": {
         "description": "Configuration of a column, by type: a `select` column's `options`; an enrichment's `sources` (column ids by role); an `aiPrompt` column's prompt settings; a `formula`'s `source` (references written `{{Column name}}`), `outputType` and `options`.",
         "oneOf": [
           {
@@ -328,7 +328,7 @@
                 "type": "string"
               },
               "output": {
-                "$ref": "#/components/schemas/EnrichmentTableAiOutputConfig"
+                "$ref": "#/components/schemas/TableAiOutputConfig"
               },
               "enableWebSearch": {
                 "type": "boolean",
@@ -348,7 +348,7 @@
                 "type": "string"
               },
               "outputType": {
-                "$ref": "#/components/schemas/EnrichmentTableOutputType"
+                "$ref": "#/components/schemas/TableOutputType"
               },
               "options": {
                 "type": "array",
@@ -360,7 +360,7 @@
           }
         ]
       },
-      "EnrichmentTableColumnStats": {
+      "TableColumnStats": {
         "type": "object",
         "required": [
           "filled",
@@ -373,14 +373,14 @@
           },
           "byStatus": {
             "type": "object",
-            "description": "Action cells by status (`EnrichmentTableCellStatus`); a missing status counts 0",
+            "description": "Action cells by status (`TableCellStatus`); a missing status counts 0",
             "additionalProperties": {
               "type": "integer"
             }
           }
         }
       },
-      "EnrichmentTableColumn": {
+      "TableColumn": {
         "type": "object",
         "required": [
           "id",
@@ -396,23 +396,23 @@
             "type": "string"
           },
           "type": {
-            "$ref": "#/components/schemas/EnrichmentTableColumnType"
+            "$ref": "#/components/schemas/TableColumnType"
           },
           "role": {
-            "$ref": "#/components/schemas/EnrichmentTableColumnRole"
+            "$ref": "#/components/schemas/TableColumnRole"
           },
           "config": {
-            "$ref": "#/components/schemas/EnrichmentTableColumnConfig"
+            "$ref": "#/components/schemas/TableColumnConfig"
           },
           "outputs": {
             "type": "array",
             "description": "Output columns of an action column",
             "items": {
-              "$ref": "#/components/schemas/EnrichmentTableColumnOutput"
+              "$ref": "#/components/schemas/TableColumnOutput"
             }
           },
           "stats": {
-            "$ref": "#/components/schemas/EnrichmentTableColumnStats"
+            "$ref": "#/components/schemas/TableColumnStats"
           },
           "hidden": {
             "type": "boolean",
@@ -423,7 +423,7 @@
           }
         }
       },
-      "EnrichmentTable": {
+      "Table": {
         "type": "object",
         "required": [
           "id",
@@ -441,7 +441,7 @@
             "type": "string"
           },
           "entityType": {
-            "$ref": "#/components/schemas/EnrichmentTableEntityType"
+            "$ref": "#/components/schemas/TableEntityType"
           },
           "rowCount": {
             "type": "integer"
@@ -450,12 +450,12 @@
             "type": "array",
             "description": "Columns in display order; output columns sit under their action column's `outputs`",
             "items": {
-              "$ref": "#/components/schemas/EnrichmentTableColumn"
+              "$ref": "#/components/schemas/TableColumn"
             }
           }
         }
       },
-      "EnrichmentTablePromptConfigInput": {
+      "TablePromptConfigInput": {
         "type": "object",
         "description": "AI column settings; on update, the fields sent are merged over the current ones.",
         "properties": {
@@ -514,11 +514,11 @@
             }
           },
           "output": {
-            "$ref": "#/components/schemas/EnrichmentTableAiOutputConfig"
+            "$ref": "#/components/schemas/TableAiOutputConfig"
           }
         }
       },
-      "EnrichmentTableColumnConfigInput": {
+      "TableColumnConfigInput": {
         "type": "object",
         "description": "Configuration fields; each fits some column types only: `options` a `select`, `sources` an enrichment, `prompt` / `promptConfig` an `aiPrompt` (`prompt` wins over `promptConfig.prompt`), `formula` a `formula`.",
         "properties": {
@@ -582,7 +582,7 @@
             "description": "Prompt of an `aiPrompt` column; reference a column with `{{Column name}}`"
           },
           "promptConfig": {
-            "$ref": "#/components/schemas/EnrichmentTablePromptConfigInput"
+            "$ref": "#/components/schemas/TablePromptConfigInput"
           },
           "formula": {
             "type": "object",
@@ -596,7 +596,7 @@
                 "description": "Formula; reference a column with `{{Column name}}`"
               },
               "outputType": {
-                "$ref": "#/components/schemas/EnrichmentTableOutputType"
+                "$ref": "#/components/schemas/TableOutputType"
               },
               "options": {
                 "type": "array",
@@ -610,7 +610,7 @@
           }
         }
       },
-      "EnrichmentTableColumnInput": {
+      "TableColumnInput": {
         "allOf": [
           {
             "type": "object",
@@ -624,10 +624,10 @@
                 "maxLength": 100
               },
               "type": {
-                "$ref": "#/components/schemas/EnrichmentTableColumnType"
+                "$ref": "#/components/schemas/TableColumnType"
               },
               "role": {
-                "$ref": "#/components/schemas/EnrichmentTableColumnRole"
+                "$ref": "#/components/schemas/TableColumnRole"
               },
               "visibleOutputs": {
                 "type": "array",
@@ -639,11 +639,11 @@
             }
           },
           {
-            "$ref": "#/components/schemas/EnrichmentTableColumnConfigInput"
+            "$ref": "#/components/schemas/TableColumnConfigInput"
           }
         ]
       },
-      "EnrichmentTableCreateRequest": {
+      "TableCreateRequest": {
         "type": "object",
         "required": [
           "name",
@@ -656,19 +656,19 @@
             "description": "Table name; no braces"
           },
           "entityType": {
-            "$ref": "#/components/schemas/EnrichmentTableEntityType"
+            "$ref": "#/components/schemas/TableEntityType"
           },
           "columns": {
             "type": "array",
             "maxItems": 175,
             "description": "Columns appended after the default columns of the entity type",
             "items": {
-              "$ref": "#/components/schemas/EnrichmentTableColumnInput"
+              "$ref": "#/components/schemas/TableColumnInput"
             }
           }
         }
       },
-      "EnrichmentTableAddColumnsRequest": {
+      "TableAddColumnsRequest": {
         "type": "object",
         "required": [
           "columns"
@@ -678,12 +678,12 @@
             "type": "array",
             "maxItems": 175,
             "items": {
-              "$ref": "#/components/schemas/EnrichmentTableColumnInput"
+              "$ref": "#/components/schemas/TableColumnInput"
             }
           }
         }
       },
-      "EnrichmentTableUpdateColumnRequest": {
+      "TableUpdateColumnRequest": {
         "type": "object",
         "properties": {
           "name": {
@@ -692,11 +692,11 @@
             "description": "New name"
           },
           "config": {
-            "$ref": "#/components/schemas/EnrichmentTableColumnConfigInput"
+            "$ref": "#/components/schemas/TableColumnConfigInput"
           }
         }
       },
-      "EnrichmentTableAddRowsRequest": {
+      "TableAddRowsRequest": {
         "type": "object",
         "required": [
           "rows"
@@ -714,7 +714,7 @@
           }
         }
       },
-      "EnrichmentTableAddRowsResult": {
+      "TableAddRowsResult": {
         "type": "object",
         "required": [
           "inserted",
@@ -776,7 +776,7 @@
           }
         }
       },
-      "EnrichmentTableRow": {
+      "TableRow": {
         "type": "object",
         "required": [
           "id",
@@ -802,7 +802,7 @@
               ],
               "properties": {
                 "status": {
-                  "$ref": "#/components/schemas/EnrichmentTableCellStatus"
+                  "$ref": "#/components/schemas/TableCellStatus"
                 },
                 "reason": {
                   "type": "string",
@@ -823,7 +823,7 @@
           }
         }
       },
-      "EnrichmentTableRowsPage": {
+      "TableRowsPage": {
         "type": "object",
         "required": [
           "rows"
@@ -832,7 +832,7 @@
           "rows": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EnrichmentTableRow"
+              "$ref": "#/components/schemas/TableRow"
             }
           },
           "nextCursor": {
@@ -841,7 +841,7 @@
           }
         }
       },
-      "EnrichmentTableFilterCondition": {
+      "TableFilterCondition": {
         "type": "object",
         "required": [
           "type",
@@ -905,7 +905,7 @@
           }
         }
       },
-      "EnrichmentTableFilterGroup": {
+      "TableFilterGroup": {
         "type": "object",
         "required": [
           "type",
@@ -933,22 +933,22 @@
           "children": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EnrichmentTableFilterNode"
+              "$ref": "#/components/schemas/TableFilterNode"
             }
           }
         }
       },
-      "EnrichmentTableFilterNode": {
+      "TableFilterNode": {
         "oneOf": [
           {
-            "$ref": "#/components/schemas/EnrichmentTableFilterCondition"
+            "$ref": "#/components/schemas/TableFilterCondition"
           },
           {
-            "$ref": "#/components/schemas/EnrichmentTableFilterGroup"
+            "$ref": "#/components/schemas/TableFilterGroup"
           }
         ]
       },
-      "EnrichmentTableFilterState": {
+      "TableFilterState": {
         "type": "object",
         "description": "Filters on the table's columns, as the table's filter bar writes them. `basicFilters` are AND-ed; `rootConnector` (default `and`) joins the root nodes of `advancedFilters`.",
         "required": [
@@ -959,13 +959,13 @@
           "basicFilters": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EnrichmentTableFilterCondition"
+              "$ref": "#/components/schemas/TableFilterCondition"
             }
           },
           "advancedFilters": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EnrichmentTableFilterNode"
+              "$ref": "#/components/schemas/TableFilterNode"
             }
           },
           "rootConnector": {
@@ -977,7 +977,7 @@
           }
         }
       },
-      "EnrichmentTableRowsSelection": {
+      "TableRowsSelection": {
         "type": "object",
         "description": "Every row the search and filters match (\"select all\"), minus `excludedIds`; read again at action time.",
         "properties": {
@@ -987,7 +987,7 @@
             "description": "Text any text column contains, blind to case"
           },
           "filterState": {
-            "$ref": "#/components/schemas/EnrichmentTableFilterState"
+            "$ref": "#/components/schemas/TableFilterState"
           },
           "excludedIds": {
             "type": "array",
@@ -999,7 +999,7 @@
           }
         }
       },
-      "EnrichmentTableDeleteRowsRequest": {
+      "TableDeleteRowsRequest": {
         "description": "The rows to remove: `rowIds` or `selection`, exactly one.",
         "oneOf": [
           {
@@ -1029,13 +1029,13 @@
             "additionalProperties": false,
             "properties": {
               "selection": {
-                "$ref": "#/components/schemas/EnrichmentTableRowsSelection"
+                "$ref": "#/components/schemas/TableRowsSelection"
               }
             }
           }
         ]
       },
-      "EnrichmentTableListResponse": {
+      "TableListResponse": {
         "type": "object",
         "required": [
           "data"
@@ -1051,25 +1051,25 @@
                 "type": "array",
                 "description": "Live tables of your team, most recently updated first",
                 "items": {
-                  "$ref": "#/components/schemas/EnrichmentTableSummary"
+                  "$ref": "#/components/schemas/TableSummary"
                 }
               }
             }
           }
         }
       },
-      "EnrichmentTableResponse": {
+      "TableResponse": {
         "type": "object",
         "required": [
           "data"
         ],
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/EnrichmentTable"
+            "$ref": "#/components/schemas/Table"
           }
         }
       },
-      "EnrichmentTableDeleteResponse": {
+      "TableDeleteResponse": {
         "type": "object",
         "required": [
           "data"
@@ -1089,29 +1089,29 @@
           }
         }
       },
-      "EnrichmentTableAddRowsResponse": {
+      "TableAddRowsResponse": {
         "type": "object",
         "required": [
           "data"
         ],
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/EnrichmentTableAddRowsResult"
+            "$ref": "#/components/schemas/TableAddRowsResult"
           }
         }
       },
-      "EnrichmentTableRowsResponse": {
+      "TableRowsResponse": {
         "type": "object",
         "required": [
           "data"
         ],
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/EnrichmentTableRowsPage"
+            "$ref": "#/components/schemas/TableRowsPage"
           }
         }
       },
-      "EnrichmentTableDeleteRowsResponse": {
+      "TableDeleteRowsResponse": {
         "type": "object",
         "required": [
           "data"
@@ -1131,7 +1131,7 @@
           }
         }
       },
-      "EnrichmentTableRunRequest": {
+      "TableRunRequest": {
         "type": "object",
         "description": "What to run. `columns` names one action column; without it, every action column runs. `rowIds`, `selection` or `limit` narrow the rows; without them, every row runs. `limit` needs `columns` and no `rowIds`; `rowIds` and `selection` exclude each other.",
         "properties": {
@@ -1164,7 +1164,7 @@
             "description": "Run the first rows of the table only, in table order"
           },
           "selection": {
-            "$ref": "#/components/schemas/EnrichmentTableRowsSelection"
+            "$ref": "#/components/schemas/TableRowsSelection"
           },
           "force": {
             "type": "boolean",
@@ -1173,7 +1173,7 @@
           }
         }
       },
-      "EnrichmentTableRunEstimate": {
+      "TableRunEstimate": {
         "type": "object",
         "description": "The most credits the run can use: every targeted row on every targeted paid column.",
         "required": [
@@ -1219,7 +1219,7 @@
           }
         }
       },
-      "EnrichmentTableRunStatus": {
+      "TableRunStatus": {
         "type": "string",
         "description": "`launching` while the cells are queued, `running` while they run, `done` once every cell ended.",
         "enum": [
@@ -1228,7 +1228,7 @@
           "done"
         ]
       },
-      "EnrichmentTableRunStart": {
+      "TableRunStart": {
         "type": "object",
         "required": [
           "runId",
@@ -1240,11 +1240,11 @@
             "description": "Poll it with Get Table Run"
           },
           "status": {
-            "$ref": "#/components/schemas/EnrichmentTableRunStatus"
+            "$ref": "#/components/schemas/TableRunStatus"
           }
         }
       },
-      "EnrichmentTableRun": {
+      "TableRun": {
         "type": "object",
         "required": [
           "id",
@@ -1275,7 +1275,7 @@
             ]
           },
           "status": {
-            "$ref": "#/components/schemas/EnrichmentTableRunStatus"
+            "$ref": "#/components/schemas/TableRunStatus"
           },
           "total": {
             "type": "integer",
@@ -1324,7 +1324,7 @@
           }
         }
       },
-      "EnrichmentTablePushTarget": {
+      "TablePushTarget": {
         "type": "string",
         "description": "Where rows go: `contacts` (a contact table), `companies` (a company table), or `campaign` (a contact table, as leads).",
         "enum": [
@@ -1333,7 +1333,7 @@
           "campaign"
         ]
       },
-      "EnrichmentTablePushRequest": {
+      "TablePushRequest": {
         "type": "object",
         "description": "What to push. Without `rowIds` and `selection`, every row is pushed; never send both. `listId` fits `contacts` and `companies` only; `campaignId`, `deduplicate` and `deduplicateCooldownDays` fit `campaign` only.",
         "required": [
@@ -1343,7 +1343,7 @@
         ],
         "properties": {
           "target": {
-            "$ref": "#/components/schemas/EnrichmentTablePushTarget"
+            "$ref": "#/components/schemas/TablePushTarget"
           },
           "dryRun": {
             "type": "boolean",
@@ -1359,7 +1359,7 @@
             "description": "Rows to push"
           },
           "selection": {
-            "$ref": "#/components/schemas/EnrichmentTableRowsSelection"
+            "$ref": "#/components/schemas/TableRowsSelection"
           },
           "mapping": {
             "type": "array",
@@ -1418,7 +1418,7 @@
           }
         }
       },
-      "EnrichmentTablePush": {
+      "TablePush": {
         "type": "object",
         "required": [
           "id",
@@ -1439,7 +1439,7 @@
             "type": "string"
           },
           "target": {
-            "$ref": "#/components/schemas/EnrichmentTablePushTarget"
+            "$ref": "#/components/schemas/TablePushTarget"
           },
           "dryRun": {
             "type": "boolean"
@@ -1527,47 +1527,47 @@
           }
         }
       },
-      "EnrichmentTableRunEstimateResponse": {
+      "TableRunEstimateResponse": {
         "type": "object",
         "required": [
           "data"
         ],
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/EnrichmentTableRunEstimate"
+            "$ref": "#/components/schemas/TableRunEstimate"
           }
         }
       },
-      "EnrichmentTableRunStartResponse": {
+      "TableRunStartResponse": {
         "type": "object",
         "required": [
           "data"
         ],
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/EnrichmentTableRunStart"
+            "$ref": "#/components/schemas/TableRunStart"
           }
         }
       },
-      "EnrichmentTableRunResponse": {
+      "TableRunResponse": {
         "type": "object",
         "required": [
           "data"
         ],
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/EnrichmentTableRun"
+            "$ref": "#/components/schemas/TableRun"
           }
         }
       },
-      "EnrichmentTablePushResponse": {
+      "TablePushResponse": {
         "type": "object",
         "required": [
           "data"
         ],
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/EnrichmentTablePush"
+            "$ref": "#/components/schemas/TablePush"
           }
         }
       },
@@ -11766,7 +11766,7 @@
       }
     },
     "responses": {
-      "EnrichmentTableUnauthorized": {
+      "TableUnauthorized": {
         "description": "The API key is invalid. A request without an API key answers `400` with `no api key provided`.",
         "content": {
           "text/plain": {
@@ -11777,12 +11777,12 @@
           }
         }
       },
-      "EnrichmentTableForbidden": {
+      "TableForbidden": {
         "description": "The `enrichmentTables` beta is not enabled for your team (`BETA_NOT_ENABLED`), or the API key is linked to no user (`ROUTE_UNAUTHORIZED`)",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/EnrichmentTableError"
+              "$ref": "#/components/schemas/TableError"
             },
             "example": {
               "error": "Beta not enabled",
@@ -11791,12 +11791,12 @@
           }
         }
       },
-      "EnrichmentTableNotFound": {
+      "TableNotFound": {
         "description": "No live table with this id in your team",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/EnrichmentTableError"
+              "$ref": "#/components/schemas/TableError"
             },
             "example": {
               "error": "Table not found",
@@ -11805,12 +11805,12 @@
           }
         }
       },
-      "EnrichmentTableRateLimited": {
+      "TableRateLimited": {
         "description": "Too many bulk calls for your team; retry in a few seconds",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/EnrichmentTableError"
+              "$ref": "#/components/schemas/TableError"
             },
             "example": {
               "error": "Too many requests",
@@ -11819,12 +11819,12 @@
           }
         }
       },
-      "EnrichmentTableInternalError": {
+      "TableInternalError": {
         "description": "Internal server error",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/EnrichmentTableError"
+              "$ref": "#/components/schemas/TableError"
             },
             "example": {
               "error": "Internal error",
@@ -48809,7 +48809,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableListResponse"
+                  "$ref": "#/components/schemas/TableListResponse"
                 },
                 "example": {
                   "data": {
@@ -48829,13 +48829,13 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       },
@@ -48851,7 +48851,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnrichmentTableCreateRequest"
+                "$ref": "#/components/schemas/TableCreateRequest"
               },
               "example": {
                 "name": "Acme leads",
@@ -48880,7 +48880,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableResponse"
+                  "$ref": "#/components/schemas/TableResponse"
                 },
                 "example": {
                   "data": {
@@ -48970,7 +48970,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Column \"Find email\" does not take field \"options\"",
@@ -48985,17 +48985,17 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
             "description": "A `sources` reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Column not found",
@@ -49012,7 +49012,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Tables limit reached",
@@ -49022,7 +49022,7 @@
             }
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       }
@@ -49053,7 +49053,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableResponse"
+                  "$ref": "#/components/schemas/TableResponse"
                 },
                 "example": {
                   "data": {
@@ -49146,7 +49146,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Invalid parameters",
@@ -49159,16 +49159,16 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
-            "$ref": "#/components/responses/EnrichmentTableNotFound"
+            "$ref": "#/components/responses/TableNotFound"
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       },
@@ -49185,7 +49185,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableDeleteResponse"
+                  "$ref": "#/components/schemas/TableDeleteResponse"
                 },
                 "example": {
                   "data": {
@@ -49200,7 +49200,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Invalid parameters",
@@ -49213,19 +49213,19 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
-            "$ref": "#/components/responses/EnrichmentTableNotFound"
+            "$ref": "#/components/responses/TableNotFound"
           },
           "429": {
-            "$ref": "#/components/responses/EnrichmentTableRateLimited"
+            "$ref": "#/components/responses/TableRateLimited"
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       }
@@ -49255,7 +49255,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnrichmentTableAddColumnsRequest"
+                "$ref": "#/components/schemas/TableAddColumnsRequest"
               },
               "example": {
                 "columns": [
@@ -49298,7 +49298,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableResponse"
+                  "$ref": "#/components/schemas/TableResponse"
                 },
                 "example": {
                   "data": {
@@ -49391,7 +49391,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Several columns are named \"Email\"",
@@ -49408,17 +49408,17 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
             "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), or a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Column not found",
@@ -49435,7 +49435,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Column limit reached",
@@ -49445,7 +49445,7 @@
             }
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       }
@@ -49485,7 +49485,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnrichmentTableUpdateColumnRequest"
+                "$ref": "#/components/schemas/TableUpdateColumnRequest"
               },
               "example": {
                 "name": "Work email",
@@ -49504,7 +49504,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableResponse"
+                  "$ref": "#/components/schemas/TableResponse"
                 },
                 "example": {
                   "data": {
@@ -49597,7 +49597,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Several columns are named \"Email\"",
@@ -49614,17 +49614,17 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
             "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), or a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Column not found",
@@ -49641,7 +49641,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Role already taken",
@@ -49651,7 +49651,7 @@
             }
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       },
@@ -49668,7 +49668,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableResponse"
+                  "$ref": "#/components/schemas/TableResponse"
                 },
                 "example": {
                   "data": {
@@ -49728,7 +49728,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Output columns are removed with their parent column",
@@ -49738,17 +49738,17 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
             "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), or a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Column not found",
@@ -49765,7 +49765,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Column is referenced by other columns",
@@ -49780,7 +49780,7 @@
             }
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       }
@@ -49874,7 +49874,7 @@
             "name": "filterState",
             "in": "query",
             "required": false,
-            "description": "Filters, as a JSON-encoded `EnrichmentTableFilterState`. `property` is a column id.",
+            "description": "Filters, as a JSON-encoded `TableFilterState`. `property` is a column id.",
             "schema": {
               "type": "string"
             },
@@ -49887,7 +49887,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableRowsResponse"
+                  "$ref": "#/components/schemas/TableRowsResponse"
                 },
                 "example": {
                   "data": {
@@ -49927,7 +49927,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Invalid rows query",
@@ -49937,17 +49937,17 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
             "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), or a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Column not found",
@@ -49960,7 +49960,7 @@
             }
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       },
@@ -49976,7 +49976,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnrichmentTableAddRowsRequest"
+                "$ref": "#/components/schemas/TableAddRowsRequest"
               },
               "example": {
                 "rows": [
@@ -50008,7 +50008,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableAddRowsResponse"
+                  "$ref": "#/components/schemas/TableAddRowsResponse"
                 },
                 "example": {
                   "data": {
@@ -50035,7 +50035,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "No valid row",
@@ -50054,20 +50054,20 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
-            "$ref": "#/components/responses/EnrichmentTableNotFound"
+            "$ref": "#/components/responses/TableNotFound"
           },
           "409": {
             "description": "The rows do not fit in the table (100,000 rows at most)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Rows limit reached",
@@ -50077,10 +50077,10 @@
             }
           },
           "429": {
-            "$ref": "#/components/responses/EnrichmentTableRateLimited"
+            "$ref": "#/components/responses/TableRateLimited"
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       },
@@ -50096,7 +50096,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnrichmentTableDeleteRowsRequest"
+                "$ref": "#/components/schemas/TableDeleteRowsRequest"
               },
               "example": {
                 "rowIds": [
@@ -50113,7 +50113,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableDeleteRowsResponse"
+                  "$ref": "#/components/schemas/TableDeleteRowsResponse"
                 },
                 "example": {
                   "data": {
@@ -50128,7 +50128,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Invalid parameters",
@@ -50141,19 +50141,19 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
-            "$ref": "#/components/responses/EnrichmentTableNotFound"
+            "$ref": "#/components/responses/TableNotFound"
           },
           "429": {
-            "$ref": "#/components/responses/EnrichmentTableRateLimited"
+            "$ref": "#/components/responses/TableRateLimited"
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       }
@@ -50183,7 +50183,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnrichmentTableRunRequest"
+                "$ref": "#/components/schemas/TableRunRequest"
               },
               "example": {
                 "columns": [
@@ -50201,7 +50201,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableRunEstimateResponse"
+                  "$ref": "#/components/schemas/TableRunEstimateResponse"
                 },
                 "example": {
                   "data": {
@@ -50225,7 +50225,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableRunStartResponse"
+                  "$ref": "#/components/schemas/TableRunStartResponse"
                 },
                 "example": {
                   "data": {
@@ -50241,7 +50241,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Invalid run scope",
@@ -50251,17 +50251,17 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
             "description": "No live table with this id (`ENRICHMENT_TABLE_NOT_FOUND`), a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`), or a row is not in the table (`ENRICHMENT_TABLE_ROW_NOT_FOUND`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Row not found",
@@ -50271,10 +50271,10 @@
             }
           },
           "429": {
-            "$ref": "#/components/responses/EnrichmentTableRateLimited"
+            "$ref": "#/components/responses/TableRateLimited"
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       }
@@ -50315,7 +50315,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableRunResponse"
+                  "$ref": "#/components/schemas/TableRunResponse"
                 },
                 "example": {
                   "data": {
@@ -50344,7 +50344,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Invalid parameters",
@@ -50357,17 +50357,17 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
             "description": "No run with this id on this table",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Run not found",
@@ -50377,7 +50377,7 @@
             }
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       }
@@ -50407,7 +50407,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnrichmentTablePushRequest"
+                "$ref": "#/components/schemas/TablePushRequest"
               },
               "example": {
                 "target": "contacts",
@@ -50437,7 +50437,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTablePushResponse"
+                  "$ref": "#/components/schemas/TablePushResponse"
                 },
                 "example": {
                   "data": {
@@ -50467,7 +50467,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Invalid mapping",
@@ -50477,17 +50477,17 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
             "description": "No live table with this id (`ENRICHMENT_TABLE_NOT_FOUND`), a mapped column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`), the list is not your team's (`ENRICHMENT_TABLE_LIST_NOT_FOUND`), or the campaign is unknown, deleted or hidden from the API key's user (`CAMPAIGN_UNKNOWN`, `CAMPAIGN_DELETED`, `CAMPAIGN_HIDDEN`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Campaign not found",
@@ -50497,10 +50497,10 @@
             }
           },
           "429": {
-            "$ref": "#/components/responses/EnrichmentTableRateLimited"
+            "$ref": "#/components/responses/TableRateLimited"
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       }
@@ -50541,7 +50541,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTablePushResponse"
+                  "$ref": "#/components/schemas/TablePushResponse"
                 },
                 "example": {
                   "data": {
@@ -50572,7 +50572,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Invalid parameters",
@@ -50585,17 +50585,17 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/EnrichmentTableUnauthorized"
+            "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/EnrichmentTableForbidden"
+            "$ref": "#/components/responses/TableForbidden"
           },
           "404": {
             "description": "No push with this id on this table",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnrichmentTableError"
+                  "$ref": "#/components/schemas/TableError"
                 },
                 "example": {
                   "error": "Push not found",
@@ -50605,7 +50605,7 @@
             }
           },
           "500": {
-            "$ref": "#/components/responses/EnrichmentTableInternalError"
+            "$ref": "#/components/responses/TableInternalError"
           }
         }
       }
