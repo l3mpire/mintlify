@@ -31050,15 +31050,15 @@
                   },
                   "email": {
                     "type": "string",
-                    "description": "Contact email address. Used as a unique key for upsert matching. At least one of `contactId`, `email`, `linkedinUrl`, or `linkedinUrlSalesNav` is required."
+                    "description": "Contact email address. Used as a unique key for upsert matching. At least one of `contactId`, `email`, `linkedinUrl`, or `linkedinUrlSalesNav` is required. With `contactId` and `updateStrategy=overwrite`, `\"\"` removes every email of the contact."
                   },
                   "linkedinUrl": {
                     "type": "string",
-                    "description": "LinkedIn profile URL. Used as an alternative unique key for upsert matching. At least one of `contactId`, `email`, `linkedinUrl`, or `linkedinUrlSalesNav` is required."
+                    "description": "LinkedIn profile URL. Used as an alternative unique key for upsert matching. At least one of `contactId`, `email`, `linkedinUrl`, or `linkedinUrlSalesNav` is required. With `contactId` and `updateStrategy=overwrite`, `\"\"` clears it."
                   },
                   "linkedinUrlSalesNav": {
                     "type": "string",
-                    "description": "LinkedIn Sales Navigator profile URL. Used as an alternative unique key for upsert matching."
+                    "description": "LinkedIn Sales Navigator profile URL. Used as an alternative unique key for upsert matching. With `contactId` and `updateStrategy=overwrite`, `\"\"` clears it."
                   },
                   "additionalEmails": {
                     "type": "array",
