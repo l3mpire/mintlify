@@ -1,0 +1,15 @@
+---
+openapi: get /v2/tables/{tableId}/runs/{runId}
+description: Reads the progress of a table run.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Poll every few seconds until `status` is `done` or `failed`, then read the results with [Get Table Rows](/api-reference/endpoints/tables/get-table-rows). Failed and skipped cells show in each row's `states`, with their reason.
+
+A run started by inserted rows has `trigger: auto`: its id is the `autoRunId` of [Add Table Rows](/api-reference/endpoints/tables/add-table-rows).
+
+A lost launch is retried automatically; after 3 tries the run ends `failed` with `error.code` (`ENRICHMENT_TABLE_RUN_LAUNCH_FAILED`), and cells already queued still run.

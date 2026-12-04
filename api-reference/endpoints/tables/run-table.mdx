@@ -1,0 +1,35 @@
+---
+openapi: post /v2/tables/{tableId}/runs
+description: Runs the action columns of a table, or estimates their credits.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Runs spend credits. Estimate first: the same body with `dryRun: true` answers `200` with the most credits the run can use, and starts nothing.
+
+| Body | Runs |
+| ---- | ---- |
+| `{}` | every action column, on every row |
+| `{ "columns": ["Find email"] }` | one column, on every row |
+| `{ "columns": ["Find email"], "limit": 10 }` | one column, on the first 10 rows |
+| `{ "rowIds": [...] }` or `{ "selection": {...} }` | every action column, on those rows |
+
+Without `dryRun`, the run starts in the background and the call answers `202` with a `runId`. Poll [Get Table Run](/api-reference/endpoints/tables/get-table-run) until `status` is `done` or `failed`. A run cannot be cancelled.
+
+## Run condition
+
+An action column (enrichment, AI or formula) can carry a `condition`: a formula, in the language of formula columns, that a row must make true for the column to run on it. Set it when creating the column ([Create Table](/api-reference/endpoints/tables/create-table), [Add Table Columns](/api-reference/endpoints/tables/add-table-columns)) or with [Update Table Column](/api-reference/endpoints/tables/update-table-column), where `null` or `""` removes it.
+
+| Condition | Runs on the rows |
+| --------- | ---------------- |
+| `!!{{Email}}` | holding an email |
+| `{{Company size}} > 50` | of companies above 50 people |
+| `CONTAINS({{Job title}}, "VP")` | whose job title contains `VP`, in any case |
+
+- Empty text, `0`, `null` and `false` are false; any other text is true, the text `"false"` included. `==` is case-sensitive, `CONTAINS` is not.
+- Auto runs and column, row and full runs skip the rows where the condition is false or errors, `force` included: the cell ends `skipped` with reason `condition_not_met` and uses no credits. Running a single cell from the app ignores the condition.
+- The condition is not evaluated again when the columns it reads change later.
+- On a data or output column, `condition` answers `400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: ["condition"]`. A condition that does not compile or reads its own column answers `400` `ENRICHMENT_TABLE_FORMULA_INVALID` with `details.errors`; one reading an output of its own column, `400` `ENRICHMENT_TABLE_COLUMN_CYCLE`.

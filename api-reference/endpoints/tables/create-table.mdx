@@ -1,0 +1,17 @@
+---
+openapi: post /v2/tables
+description: Creates a table, with its columns in one call.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+The table starts with the default columns of its `entityType`; `columns` are appended after them, in order. A column's `sources` may name a default column or a column listed before it, by name.
+
+Set `autoRun: true` on an action column (enrichment, AI or formula) to run it by itself on the rows inserted into the table: see [Add Table Rows](/api-reference/endpoints/tables/add-table-rows). On a data column, `autoRun` answers `400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: ["autoRun"]`.
+
+Set a `condition` on an action column to run it only on the rows that make it true: see [Run condition](/api-reference/endpoints/tables/run-table#run-condition).
+
+When a column is refused, nothing is created: fix the column and send the call again.

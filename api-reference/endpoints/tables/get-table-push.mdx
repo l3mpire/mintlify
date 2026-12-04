@@ -1,0 +1,11 @@
+---
+openapi: get /v2/tables/{tableId}/pushes/{pushId}
+description: Reads the progress of a table push.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Poll every few seconds until `status` is `done` or `failed`. Counters add up the pages pushed so far; a failed push keeps what its earlier pages pushed and gives `error.code`. A push whose process died resumes automatically from its last page; after 3 tries it ends `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`. Rows already pushed stay, and a resumed page's counts may be added twice.
