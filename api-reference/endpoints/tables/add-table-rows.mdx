@@ -16,4 +16,5 @@ When the table has auto run columns (`autoRun: true`), the inserted rows holding
 
 - The run targets the auto run columns at insert time. A column switched off afterwards starts no new cell; one switched on afterwards does not join.
 - A cell whose input column is empty ends `skipped` (`missing_input`), and so does an AI cell whose prompt variables are all empty.
+- A cell whose row does not meet the column's run `condition` ends `skipped` (`condition_not_met`): see [Run condition](/api-reference/endpoints/tables/run-table#run-condition).
 - When the run ends, a column with at least 20 executed cells, more than half of them failed for a technical reason (`provider_error`, `dispatch_failed`), is switched off and gets `autoRunPause`. Switch it back on with [Update Table Column](/api-reference/endpoints/tables/update-table-column).
