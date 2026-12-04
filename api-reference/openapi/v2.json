@@ -329,6 +329,23 @@
           }
         }
       },
+      "InboxSendError": {
+        "type": "object",
+        "description": "Error answer of the inbox send endpoints.",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable explanation, in English."
+          },
+          "code": {
+            "type": "string",
+            "description": "Machine-readable error code, stable across releases. Present when the send itself was refused (unsubscribed recipient, sender not found, provider failure); absent on request validation errors such as `Bad team` or `Invalid sendUserId`."
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "CrmIdLinkErrorEnvelope": {
         "type": "object",
         "description": "Error envelope of a refused `crmId` on the contact and company upserts. The extra fields name what to send instead.",
@@ -29108,11 +29125,15 @@
             }
           },
           "400": {
-            "description": "Possible errors: Invalid sendUserId / Invalid sendUserEmail / Invalid sendUserMailboxId / contactId or leadId is required / Invalid leadId / Lead not found / Invalid contactId / Bad mailbox (sendUserMailboxId is not a mailbox of sendUserId in your team) / Invalid replyToActivityId / Alias not found (sendUserEmail is not an address of the sendUserMailboxId mailbox) / Failed to send email",
+            "description": "Possible errors: Invalid sendUserId / Invalid sendUserEmail / Invalid sendUserMailboxId / contactId or leadId is required / Invalid leadId / Lead not found / Invalid contactId / Bad mailbox (sendUserMailboxId is not a mailbox of sendUserId in your team) / Invalid replyToActivityId / Alias not found (sendUserEmail is not an address of the sendUserMailboxId mailbox) / Contact is unsubscribed / Email is unsubscribed / Failed to send email",
             "content": {
               "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxSendError"
+                },
                 "example": {
-                  "error": "Alias not found"
+                  "error": "Email is unsubscribed",
+                  "code": "INBOX_EMAIL_UNSUBSCRIBED"
                 }
               }
             }
@@ -29197,10 +29218,16 @@
             }
           },
           "400": {
-            "description": "Possible errors: Bad team / Invalid sendUserId / contactId or leadId is required / Invalid leadId / Lead not found / Invalid contactId / Failed to send message",
+            "description": "Possible errors: Bad team / Invalid sendUserId / contactId or leadId is required / Invalid leadId / Lead not found / Invalid contactId / Sender not found (sendUserId has no connected LinkedIn account) / Failed to send message",
             "content": {
-              "text/plain": {
-                "example": "Bad team"
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxSendError"
+                },
+                "example": {
+                  "error": "Sender not found",
+                  "code": "no-user"
+                }
               }
             }
           },
@@ -29277,8 +29304,14 @@
           "400": {
             "description": "Possible errors: Bad team / Invalid sendUserId / Invalid sendUserWhatsappAccountId / contactId or leadId is required / Invalid leadId / Lead not found / Failed to send whatsapp message",
             "content": {
-              "text/plain": {
-                "example": "Bad team"
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxSendError"
+                },
+                "example": {
+                  "error": "Failed to send whatsapp message",
+                  "code": "failed-whatsapp-send"
+                }
               }
             }
           },
@@ -29372,19 +29405,15 @@
             }
           },
           "400": {
-            "description": "Possible errors: Bad team / Invalid sendUserId / contactId or leadId is required / Invalid leadId / Lead not found / Invalid contactId / Invalid message / Invalid from / Sender not found / The sender is not in the current team / Contact or lead not found (or has no valid email address) / Contact is unsubscribed / Variable is unsubscribed / SMS message body is empty / Failed to send SMS",
+            "description": "Possible errors: Bad team / Invalid sendUserId / contactId or leadId is required / Invalid leadId / Lead not found / Invalid contactId / Invalid message / Invalid from / Sender not found / The sender is not in the current team / Contact not found / Contact is unsubscribed / Phone number is unsubscribed / SMS message body is empty / Failed to send SMS",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/InboxSendError"
                 },
                 "example": {
-                  "error": "Bad team"
+                  "error": "Contact is unsubscribed",
+                  "code": "INBOX_UNSUBSCRIBED_FROM_CONTACT"
                 }
               }
             }
@@ -29402,15 +29431,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/InboxSendError"
                 },
                 "example": {
-                  "error": "Not enough credit to send the sms"
+                  "error": "Not enough credit to send the sms",
+                  "code": "INBOX_SMS_INSUFFICIENT_CREDITS"
                 }
               }
             }
