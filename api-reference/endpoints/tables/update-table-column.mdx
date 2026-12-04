@@ -1,6 +1,6 @@
 ---
 openapi: patch /v2/tables/{tableId}/columns/{column}
-description: Renames a column of a table or changes its config.
+description: Renames a column of a table, changes its config or switches its auto run.
 ---
 
 <Note>
@@ -9,3 +9,5 @@ description: Renames a column of a table or changes its config.
 </Note>
 
 `column` is the column id, or its URL-encoded name. An AI column's prompt fields are merged over its current settings, and `sources` over its current sources: only the roles sent change. `options` fits a `select` column only. An output column can only be renamed.
+
+`autoRun` fits an action column only (`400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: ["autoRun"]` on a data or output column). `true` switches auto run on and clears `autoRunPause`; `false` switches it off. Either way it applies to the rows inserted afterwards: rows already in the table wait for [Run Table](/api-reference/endpoints/tables/run-table).
