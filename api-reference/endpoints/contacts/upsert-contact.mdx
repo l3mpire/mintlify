@@ -41,7 +41,7 @@ The `updateStrategy` query parameter decides what an existing contact keeps:
 | `overwrite` | Replaced | Cleared |
 | `fillEmptyOnly` | Kept | Ignored |
 
-`null` and absent keys never touch a field. Identifiers (`email`, `linkedinUrl`, `linkedinUrlSalesNav`) are never cleared. Under `fillEmptyOnly`, the company link, the owner and the status are kept when set and filled when missing. A new contact receives every value sent. Any other value answers `400 INVALID_UPDATE_STRATEGY`.
+`null` and absent keys never touch a field. Under `fillEmptyOnly`, the company link, the owner and the status are kept when set and filled when missing. A new contact receives every value sent. Any other value answers `400 INVALID_UPDATE_STRATEGY`.
 
 ```bash
 curl -X POST "https://api.lemlist.com/api/contacts?updateStrategy=fillEmptyOnly" \
@@ -61,6 +61,10 @@ Kept values are reported: `warnings` carries a `FIELDS_KEPT` entry with the fiel
   ]
 }
 ```
+
+### Removing an identifier
+
+An identifier (`email`, `linkedinUrl`, `linkedinUrlSalesNav`) sent as `""` is removed only from the contact `contactId` names, under `updateStrategy=overwrite`. `email: ""` removes every email of the contact. The contact's leads in campaigns lose the value too. Under another strategy, the stored value is kept and named in `warnings` (`FIELDS_KEPT`). Without `contactId`, an empty identifier is ignored.
 
 ## Linking to a company
 
