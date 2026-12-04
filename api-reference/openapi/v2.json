@@ -2972,6 +2972,22 @@
             "description": "The key of the call status set on the call.",
             "example": "connected-positive"
           },
+          "callAnswer": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "answered",
+              "missed",
+              "voice-mail",
+              "voicemail-left",
+              "screened",
+              "busy",
+              "failed",
+              "cancelled"
+            ],
+            "description": "The outcome the lemlist dialer recorded: `answered`, `missed` (nobody picked up), `voice-mail` (a voicemail picked up), `voicemail-left` (a message was left on it), `screened` (the contact's call screening picked up), `busy`, `failed` (the call did not go through) or `cancelled` (the rep hung up before an answer). `null` on a call made with Aircall or Ringover, or logged through this API.",
+            "example": "answered"
+          },
           "note": {
             "type": "string",
             "nullable": true,
@@ -37018,6 +37034,7 @@
                     "endedAt": "2026-10-21T09:31:30.000Z",
                     "duration": 90,
                     "callStatus": "demo-booked",
+                    "callAnswer": null,
                     "note": "Asked for a demo next week.",
                     "phoneProvider": "api",
                     "provider": "trellus",
@@ -37361,6 +37378,7 @@
                     "endedAt": "2026-10-21T09:30:45.000Z",
                     "duration": 45,
                     "callStatus": "left-voicemail",
+                    "callAnswer": null,
                     "note": "Left a voicemail, call back Thursday.",
                     "phoneProvider": "api",
                     "provider": "trellus",
@@ -37572,6 +37590,7 @@
                     "endedAt": "2026-10-21T09:30:45.000Z",
                     "duration": 45,
                     "callStatus": "left-voicemail",
+                    "callAnswer": null,
                     "note": "Left a voicemail, call back Thursday.",
                     "phoneProvider": "api",
                     "provider": "trellus",
