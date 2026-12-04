@@ -30588,7 +30588,7 @@
             "name": "search",
             "in": "query",
             "required": false,
-            "description": "Search contacts by name or other text fields. Must be at least 2 characters.",
+            "description": "Search contacts by name or other text fields. Must be at least 2 characters. A whole contact id (`ctc_...`) finds that contact alone.",
             "schema": {
               "type": "string"
             }
@@ -32903,7 +32903,7 @@
     "/contacts/export": {
       "get": {
         "summary": "Export Contact List",
-        "description": "Exports contacts or companies from a CRM list as a CSV file. The response is streamed as `text/csv` with a `Content-Disposition: attachment` header.\n\nThe exported columns depend on the `entity` type:\n- **contact**: firstName, lastName, email, linkedinUrl, companyName, jobTitle, phone, status, owner, campaigns, contactLists, and more.\n- **company**: name, domain, linkedinUrl, industry, website, status, size, owner, numberOfContacts, companyLists, and more.\n\nCustom fields are included as additional columns.",
+        "description": "Exports contacts or companies from a CRM list as a CSV file. The response is streamed as `text/csv` with a `Content-Disposition: attachment` header.\n\nThe exported columns depend on the `entity` type:\n- **contact**: firstName, lastName, email, linkedinUrl, companyName, jobTitle, phone, status, owner, campaigns, contactLists, lemlistContactId, and more.\n- **company**: name, domain, linkedinUrl, industry, website, status, size, owner, numberOfContacts, companyLists, lemlistCompanyId, and more.\n\nCustom fields are included as additional columns.",
         "tags": [
           "Contacts"
         ],
