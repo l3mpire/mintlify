@@ -1,0 +1,13 @@
+---
+openapi: get /v2/tables/{tableId}/rows
+description: Reads a page of rows of a table, with search, filters and sort.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Each row keys its values by column name; empty values are left out. `states` lists the action cells that are not `done`, with their status and the reason of a failure.
+
+Ask only for the columns you need with `columns`. To read the next page, pass the `nextCursor` of the previous one as `after`, with the same query.

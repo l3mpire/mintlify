@@ -1,0 +1,11 @@
+---
+openapi: post /v2/tables/{tableId}/rows
+description: Inserts up to 1,000 rows into a table.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Key each row's values by column name or id. Keys matching no column are dropped and listed in `droppedFields`. Give each row an `externalId` to send the same rows again safely: a row whose `externalId` the table already holds is skipped and listed in `duplicateRows`.
