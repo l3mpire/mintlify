@@ -1,6 +1,6 @@
 ---
 openapi: post /team/invitations
-description: Invites up to 100 email addresses into the team, each with its own role and seat.
+description: Invites up to 100 email addresses into the team, each with its own role, seat and user groups.
 ---
 
 Send every address in one call. The answer holds one result per address, in the order sent, so one refused address never blocks the others.
@@ -13,5 +13,13 @@ Every invitation names its `seat`:
 This endpoint never buys seats. When the call asks more `paying` seats than the team has left, nothing is sent and it answers `409 no-paid-seat-available`: buy seats in the billing settings, or invite some as `free`.
 
 To invite with a custom role, call [Get Team Roles](/api-reference/endpoints/team/get-team-roles) first and pass the role's `id`. A role other than `member` needs the "Edit roles" permission.
+
+An invitation may also carry `groupIds`, the team's user groups (`ugr_...` ids) the invitee joins when they accept:
+
+- Only a team admin may grant one: the call answers `403 user-groups-not-allowed` otherwise.
+- The team must hold the user groups plan (Enterprise); without it the call answers `403 user-groups-plan-required`.
+- An id the team does not hold answers `400 user-groups-not-found`.
+
+Each result echoes the `groupIds` its invitation carries.
 
 An `admin` role, or a custom role that grants billing, answers `status: "pending-approval"`: the team's admins receive one confirmation email for the whole call, and the invitee joins as `member` until they confirm.
