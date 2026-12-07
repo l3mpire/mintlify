@@ -73,7 +73,7 @@
       },
       "TableColumnType": {
         "type": "string",
-        "description": "Column type. Data types hold values you write (`text`, `number`, `date`, `url`, `email`, `select`, `score`, `rating`, `boolean`); action types compute them when run: `findEmail`, `findPhone`, `verify`, `linkedin`, `firmographics` (enrichments), `aiPrompt` (AI column), `formula`.",
+        "description": "Column type. Data types hold values you write (`text`, `number`, `date`, `url`, `email`, `select`, `score`, `rating`, `boolean`); action types compute them when run: `findEmail`, `findPhone`, `verify`, `linkedin`, `firmographics` (enrichments), `aiPrompt` (AI column), `formula`; export types push each row to lemlist when run, free of credits: `pushLemlist` (the row's contact on a contact table, its company on a company table), `pushCampaign` (the row as a lead of a campaign; contact tables only). Export columns always come last and no column may read them.",
         "enum": [
           "text",
           "number",
@@ -90,7 +90,9 @@
           "linkedin",
           "firmographics",
           "aiPrompt",
-          "formula"
+          "formula",
+          "pushLemlist",
+          "pushCampaign"
         ]
       },
       "TableColumnRole": {
@@ -124,7 +126,7 @@
       },
       "TableCellStatus": {
         "type": "string",
-        "description": "Status of an action cell.",
+        "description": "Status of an action or export cell.",
         "enum": [
           "failed",
           "skipped",
@@ -133,6 +135,94 @@
           "waiting",
           "queued",
           "empty"
+        ]
+      },
+      "TableExportMapping": {
+        "type": "object",
+        "required": [
+          "column",
+          "field"
+        ],
+        "properties": {
+          "column": {
+            "type": "string",
+            "description": "Column id or name on input; column id on output"
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "A lemlist field of the target (as in a CSV import, e.g. `email`, `firstName`), a custom field name, or on a campaign a campaign variable name. A `pushCampaign` column maps `email` or `linkedinUrl`."
+          }
+        }
+      },
+      "TableExportValue": {
+        "description": "Value of a `done` export cell: what its push did to the row's record. `pushLemlist`: the contact or company `created`, `updated` or `unchanged`, and its id. `pushCampaign`: the lead `addedToCampaign`, `updated` or `unchanged`, its id and its contact's.",
+        "oneOf": [
+          {
+            "type": "object",
+            "title": "Contact or company",
+            "required": [
+              "entity",
+              "outcome",
+              "recordId"
+            ],
+            "properties": {
+              "entity": {
+                "type": "string",
+                "enum": [
+                  "contact",
+                  "company"
+                ]
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "created",
+                  "updated",
+                  "unchanged"
+                ]
+              },
+              "recordId": {
+                "type": "string",
+                "description": "Contact or company id"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Lead",
+            "required": [
+              "entity",
+              "outcome",
+              "campaignId",
+              "leadId"
+            ],
+            "properties": {
+              "entity": {
+                "type": "string",
+                "enum": [
+                  "lead"
+                ]
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "addedToCampaign",
+                  "updated",
+                  "unchanged"
+                ]
+              },
+              "campaignId": {
+                "type": "string"
+              },
+              "leadId": {
+                "type": "string"
+              },
+              "contactId": {
+                "type": "string"
+              }
+            }
+          }
         ]
       },
       "TableSummary": {
@@ -244,7 +334,7 @@
         }
       },
       "TableColumnConfig": {
-        "description": "Configuration of a column, by type: a `select` column's `options`; an enrichment's `sources` (column ids by role); an `aiPrompt` column's prompt settings; a `formula`'s `source` (references written `{{Column name}}`), `outputType` and `options`.",
+        "description": "Configuration of a column, by type: a `select` column's `options`; an enrichment's `sources` (column ids by role); an `aiPrompt` column's prompt settings; a `formula`'s `source` (references written `{{Column name}}`), `outputType` and `options`; a `pushLemlist` column's `mapping` (column ids), `duplicates` and `listId`; a `pushCampaign` column's `campaignId`, `mapping`, `duplicates`, `deduplicate` and `deduplicateCooldownDays`.",
         "oneOf": [
           {
             "type": "object",
@@ -357,6 +447,73 @@
                 }
               }
             }
+          },
+          {
+            "type": "object",
+            "title": "Push to lemlist",
+            "required": [
+              "mapping",
+              "duplicates"
+            ],
+            "properties": {
+              "mapping": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TableExportMapping"
+                }
+              },
+              "duplicates": {
+                "type": "string",
+                "enum": [
+                  "skip",
+                  "fillEmpty",
+                  "overwrite"
+                ]
+              },
+              "listId": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Push to campaign",
+            "required": [
+              "campaignId",
+              "mapping",
+              "duplicates",
+              "deduplicate"
+            ],
+            "properties": {
+              "campaignId": {
+                "type": "string"
+              },
+              "mapping": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TableExportMapping"
+                }
+              },
+              "duplicates": {
+                "type": "string",
+                "enum": [
+                  "skip",
+                  "fillEmpty",
+                  "overwrite"
+                ]
+              },
+              "deduplicate": {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "all",
+                  "activeOnly"
+                ]
+              },
+              "deduplicateCooldownDays": {
+                "type": "integer"
+              }
+            }
           }
         ]
       },
@@ -423,11 +580,11 @@
           },
           "autoRun": {
             "type": "boolean",
-            "description": "Present on an action column only: `true` when the column runs by itself on the rows inserted into the table. A hidden column never runs by itself."
+            "description": "Present on an action or export column only: `true` when the column runs by itself on the rows inserted into the table (an export column pushes a row once its other cells are done). A hidden column never runs by itself."
           },
           "autoRunPause": {
             "type": "object",
-            "description": "Present only once auto run was switched off because the column kept failing, until it is switched back on",
+            "description": "Present only once auto run was switched off because the column kept failing or its target refused it, until it is switched back on",
             "required": [
               "reason",
               "at"
@@ -436,9 +593,10 @@
               "reason": {
                 "type": "string",
                 "enum": [
-                  "errors"
+                  "errors",
+                  "targetRefused"
                 ],
-                "description": "`errors`: an auto run ended with at least 20 executed cells in this column, more than half of them failed for a technical reason (`provider_error`, `dispatch_failed`)"
+                "description": "`errors`: an auto run ended with at least 20 executed cells in this column, more than half of them failed for a technical reason (`provider_error`, `dispatch_failed`). `targetRefused`: an export column's campaign, list or mapping refused its push (campaign deleted or full, list deleted, no mapped column left…); fix the column, then switch auto run back on"
               },
               "at": {
                 "type": "string",
@@ -449,7 +607,7 @@
           },
           "condition": {
             "type": "string",
-            "description": "Present on an action column with a run condition only: the formula a row must make true for the column to run on it, its references shown with column names (`{{Company size}} > 50`)"
+            "description": "Present on an action or export column with a run condition only: the formula a row must make true for the column to run on it, its references shown with column names (`{{Company size}} > 50`)"
           }
         }
       },
@@ -550,7 +708,7 @@
       },
       "TableColumnConfigInput": {
         "type": "object",
-        "description": "Configuration fields; each fits some column types only: `options` a `select`, `sources` an enrichment, `prompt` / `promptConfig` an `aiPrompt` (`prompt` wins over `promptConfig.prompt`), `formula` a `formula`.",
+        "description": "Configuration fields; each fits some column types only: `options` a `select`, `sources` an enrichment, `prompt` / `promptConfig` an `aiPrompt` (`prompt` wins over `promptConfig.prompt`), `formula` a `formula`, `mapping` and `duplicates` an export column, `listId` a `pushLemlist`, `campaignId`, `deduplicate` and `deduplicateCooldownDays` a `pushCampaign`. A field another type takes answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields`. On update, the export fields sent are merged over the current config.",
         "properties": {
           "sources": {
             "type": "object",
@@ -637,6 +795,49 @@
                 "description": "Options of a `select` output"
               }
             }
+          },
+          "mapping": {
+            "type": "array",
+            "maxItems": 175,
+            "description": "Export columns, required on create: which column fills which field, checked as in [Push table rows](/api-reference/endpoints/tables/push-table-rows) (`400 ENRICHMENT_TABLE_CRM_PUSH_MAPPING_INVALID` / `ENRICHMENT_TABLE_CAMPAIGN_PUSH_MAPPING_INVALID`). A column created in the same request may be named if listed before; an export column may not be mapped. On update, replaces the current mapping.",
+            "items": {
+              "$ref": "#/components/schemas/TableExportMapping"
+            }
+          },
+          "duplicates": {
+            "type": "string",
+            "default": "fillEmpty",
+            "description": "Export columns: what to do with a record (or a lead of the campaign) already in lemlist: leave it (`skip`), fill its empty fields only (`fillEmpty`), or overwrite them (`overwrite`)",
+            "enum": [
+              "skip",
+              "fillEmpty",
+              "overwrite"
+            ]
+          },
+          "listId": {
+            "type": "string",
+            "nullable": true,
+            "description": "`pushLemlist`: a static list of the table's entity to add the records to; `null` removes it on update"
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "`pushCampaign`, required on create: the campaign to add leads to"
+          },
+          "deduplicate": {
+            "type": "string",
+            "default": "off",
+            "description": "`pushCampaign`: leads already in your other campaigns: keep them (`off`), skip them (`all`), or skip them while active in another campaign (`activeOnly`)",
+            "enum": [
+              "off",
+              "all",
+              "activeOnly"
+            ]
+          },
+          "deduplicateCooldownDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 180,
+            "description": "`pushCampaign` with `activeOnly`: days after which a lead counts as inactive"
           }
         }
       },
@@ -669,12 +870,12 @@
               "autoRun": {
                 "type": "boolean",
                 "default": false,
-                "description": "Action columns only (enrichments, `aiPrompt`, `formula`): run the column by itself on the rows inserted into the table from then on; rows already in the table wait for a run. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
+                "description": "Action and export columns only (enrichments, `aiPrompt`, `formula`, `pushLemlist`, `pushCampaign`): run the column by itself on the rows inserted into the table from then on; rows already in the table wait for a run. An export column with auto run pushes each new row to lemlist once its other cells are done. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
               },
               "condition": {
                 "type": "string",
                 "maxLength": 8192,
-                "description": "Action columns only (enrichments, `aiPrompt`, `formula`): a formula, in the language of formula columns, that a row must make true for the column to run on it, such as `!!{{Email}}`, `{{Company size}} > 50` or `CONTAINS({{Job title}}, \"VP\")`. Empty text, `0`, `null` and `false` are false; any other text is true, the text `\"false\"` included. `==` is case-sensitive, `CONTAINS` is not. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"condition\"]`; a formula that does not compile or reads the column itself answers `400 ENRICHMENT_TABLE_FORMULA_INVALID` (`details.errors`), one reading an output of the column `400 ENRICHMENT_TABLE_COLUMN_CYCLE`"
+                "description": "Action and export columns only (enrichments, `aiPrompt`, `formula`, `pushLemlist`, `pushCampaign`): a formula, in the language of formula columns, that a row must make true for the column to run on it, such as `!!{{Email}}`, `{{Company size}} > 50` or `CONTAINS({{Job title}}, \"VP\")`. Empty text, `0`, `null` and `false` are false; any other text is true, the text `\"false\"` included. `==` is case-sensitive, `CONTAINS` is not. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"condition\"]`; a formula that does not compile or reads the column itself answers `400 ENRICHMENT_TABLE_FORMULA_INVALID` (`details.errors`), one reading an output of the column `400 ENRICHMENT_TABLE_COLUMN_CYCLE`"
               }
             }
           },
@@ -736,13 +937,13 @@
           },
           "autoRun": {
             "type": "boolean",
-            "description": "Action columns only: `true` switches auto run on and clears `autoRunPause`, `false` switches it off. Only rows inserted from then on run by themselves. On a data or output column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
+            "description": "Action and export columns only: `true` switches auto run on and clears `autoRunPause`, `false` switches it off. Only rows inserted from then on run by themselves. On a data or output column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
           },
           "condition": {
             "type": "string",
             "nullable": true,
             "maxLength": 8192,
-            "description": "Action columns only: the run condition, a formula a row must make true for the column to run on it (see [Run condition](/api-reference/endpoints/tables/run-table#run-condition)); `null` or `\"\"` removes it. On a data or output column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"condition\"]`"
+            "description": "Action and export columns only: the run condition, a formula a row must make true for the column to run on it (see [Run condition](/api-reference/endpoints/tables/run-table#run-condition)); `null` or `\"\"` removes it. On a data or output column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"condition\"]`"
           }
         }
       },
@@ -843,12 +1044,12 @@
           },
           "values": {
             "type": "object",
-            "description": "Non-empty values keyed by column name; two returned columns sharing a name are keyed `name (id)`",
+            "description": "Non-empty values keyed by column name; two returned columns sharing a name are keyed `name (id)`. A `done` export cell holds a `TableExportValue`.",
             "additionalProperties": true
           },
           "states": {
             "type": "object",
-            "description": "Action cells that are not `done`, keyed by column name",
+            "description": "Action and export cells that are not `done`, keyed by column name",
             "additionalProperties": {
               "type": "object",
               "required": [
@@ -869,8 +1070,14 @@
                     "not_found",
                     "provider_error",
                     "cancelled",
-                    "dispatch_failed"
+                    "dispatch_failed",
+                    "duplicate",
+                    "rejected"
                   ]
+                },
+                "error": {
+                  "type": "string",
+                  "description": "Export cells only: why the push skipped or failed the row, the import's reason (e.g. `unsubscribed`, `noValidContactFields`) or an error code (e.g. a campaign deleted). `duplicate`: the record or lead is already in lemlist or the campaign, or duplicates another row; `rejected`: the target refused the row; `missing_input`: no mapped column had a value"
                 }
               }
             }

@@ -12,4 +12,10 @@ Refer to other columns by id or name, in `sources` and in `{{Column name}}` refe
 
 Adding a column runs nothing, even with `autoRun: true`: an auto run column runs only on the rows inserted afterwards. To run it on the rows already in the table, start a run with [Run Table](/api-reference/endpoints/tables/run-table).
 
-An action column sent with a `condition` runs only on the rows that make it true: see [Run condition](/api-reference/endpoints/tables/run-table#run-condition).
+An action or export column sent with a `condition` runs only on the rows that make it true: see [Run condition](/api-reference/endpoints/tables/run-table#run-condition).
+
+## Export columns
+
+A `pushLemlist` column creates or updates each row's contact (contact table) or company (company table) in lemlist, optionally adding it to a static `listId`. A `pushCampaign` column, on a contact table only, adds each row as a lead of `campaignId`. Both take a `mapping` like [Push Table Rows](/api-reference/endpoints/tables/push-table-rows) (a campaign maps `email` or `linkedinUrl`), `duplicates` (default `fillEmpty`), and for a campaign `deduplicate` (default `off`) and `deduplicateCooldownDays`. They cost no credits, always come after the other columns, and no column may read them.
+
+A row's export cell pushes once its other cells are done; its value is then a `TableExportValue` (the contact, company or lead and what the push did). With `autoRun: true`, every row inserted afterwards is pushed without further call. When the campaign, the list or the mapping refuses the push, the cells fail and auto run is switched off with `autoRunPause.reason: "targetRefused"`.
