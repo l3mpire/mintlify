@@ -465,7 +465,7 @@
               },
               "members": {
                 "type": "array",
-                "description": "Team members in rotation order. A member who left the team stays listed with `left: true` and is skipped by the rotation.",
+                "description": "Team members in rotation order. A member who left the team stays listed with `left: true` and is skipped by the rotation; once the user is gone, only its `id` and `left` are left.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -478,18 +478,18 @@
                     },
                     "email": {
                       "type": "string",
-                      "description": "Primary email, what the member's cells hold; absent once the member left the team"
+                      "description": "Primary email, what the member's cells hold; absent once the user is gone"
                     },
                     "name": {
                       "type": "string",
-                      "description": "Name; absent once the member left the team"
+                      "description": "Name; absent once the user is gone"
                     },
                     "left": {
                       "type": "boolean",
                       "enum": [
                         true
                       ],
-                      "description": "Present once the member left the team"
+                      "description": "Present once the member left the team or the user is gone"
                     }
                   }
                 }
@@ -512,9 +512,38 @@
               },
               "values": {
                 "type": "array",
-                "description": "Values in rotation order: the cells are a select of them",
+                "description": "Values in rotation order: the cells are a select of them, each shown in its color",
                 "items": {
-                  "type": "string"
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "color"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "color": {
+                      "type": "string",
+                      "enum": [
+                        "blue-info",
+                        "red-critical",
+                        "yellow-warning",
+                        "amber",
+                        "orange",
+                        "green-success",
+                        "teal",
+                        "cyan",
+                        "sky",
+                        "indigo",
+                        "violet",
+                        "purple",
+                        "fuschia",
+                        "pink"
+                      ],
+                      "description": "Tag color of the value; on input, the next color of this list by the value's position when omitted (stored: a reorder never recolors)"
+                    }
+                  }
                 }
               }
             }
@@ -881,10 +910,46 @@
             "minItems": 1,
             "maxItems": 100,
             "items": {
-              "type": "string",
-              "maxLength": 100
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "value"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "color": {
+                      "type": "string",
+                      "enum": [
+                        "blue-info",
+                        "red-critical",
+                        "yellow-warning",
+                        "amber",
+                        "orange",
+                        "green-success",
+                        "teal",
+                        "cyan",
+                        "sky",
+                        "indigo",
+                        "violet",
+                        "purple",
+                        "fuschia",
+                        "pink"
+                      ],
+                      "description": "Tag color of the value; on input, the next color of this list by the value's position when omitted (stored: a reorder never recolors)"
+                    }
+                  }
+                }
+              ]
             },
-            "description": "A `roundRobin` column's rotation of free values, in order, trimmed and deduplicated case-insensitively; the cells are a select of them. Never with `members`; on update, the whole new rotation."
+            "description": "A `roundRobin` column's rotation of free values, in order, each a text or `{ value, color }`: trimmed and deduplicated case-insensitively; the cells are a select of them. A value without a color gets the next palette color by its position, stored. Never with `members`; on update, the whole new rotation (send back the colors read to keep them)."
           },
           "mapping": {
             "type": "array",
