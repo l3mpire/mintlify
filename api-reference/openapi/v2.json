@@ -904,7 +904,7 @@
             "items": {
               "type": "string"
             },
-            "description": "A `roundRobin` column's rotation of team members, in order: each a user id (`usr_…`) or any email of the member, case-insensitive. The cell of each row holds the member's primary email. One that is not a team member answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.members`. Never with `values`; on update, the whole new rotation (a member who left the team may stay). The next row goes to the member that was next, unless the members kept are reordered: the rotation then restarts from the first one."
+            "description": "A `roundRobin` column's rotation of team members, in order: each a user id (`usr_…`) or any email of the member, case-insensitive. The cell of each row holds the member's primary email. One that is not a team member answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.members`. Never with `values`; on update, the whole new rotation (a member who left the team may stay: a member read with `left: true` must be sent by id). The next row goes to the member that was next, unless the members kept are reordered: the rotation then restarts from the first one."
           },
           "values": {
             "type": "array",
