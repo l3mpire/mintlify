@@ -50888,6 +50888,642 @@
           }
         }
       }
+    },
+    "/workflows": {
+      "get": {
+        "summary": "List workflows",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "The team's workflows, newest first. Requires the Workflows beta.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "_id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "live",
+                              "paused"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "_id": "wfl_Example000000001",
+                      "name": "Tag replies",
+                      "status": "live"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflows/{workflowId}": {
+      "get": {
+        "summary": "Get a workflow",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "A workflow (its draft trigger and steps tree, status and live version) and the issues its draft has before it can be published, each on its block (`stepId` absent: the trigger).",
+        "parameters": [
+          {
+            "name": "workflowId",
+            "in": "path",
+            "required": true,
+            "description": "The workflow id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wfl_Example000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "workflow": {
+                          "type": "object"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "noTrigger",
+                                  "triggerIncomplete",
+                                  "noSteps",
+                                  "blockNotReleased",
+                                  "stepIncomplete",
+                                  "stepNeedsTriggerObject",
+                                  "unreadableVariables"
+                                ]
+                              },
+                              "stepId": {
+                                "type": "string"
+                              },
+                              "paths": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "workflow": {
+                      "_id": "wfl_Example000000001",
+                      "name": "Tag replies",
+                      "status": "draft",
+                      "trigger": {
+                        "type": "leadReplied",
+                        "config": {
+                          "channel": [
+                            "email"
+                          ]
+                        }
+                      },
+                      "steps": []
+                    },
+                    "issues": [
+                      {
+                        "code": "noSteps",
+                        "message": "Add at least one step."
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workflow not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Workflow not found"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflows/{workflowId}/variables": {
+      "get": {
+        "summary": "List the variables of a workflow step",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "The `{{…}}` variables a step can read in its settings: the trigger's records and values, then the outputs of the steps before it on its path.",
+        "parameters": [
+          {
+            "name": "workflowId",
+            "in": "path",
+            "required": true,
+            "description": "The workflow id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wfl_Example000000001"
+          },
+          {
+            "name": "stepId",
+            "in": "query",
+            "required": false,
+            "description": "The step being set; absent, a step added at the end of the workflow's main path",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wfs_Example000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "variables": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "variable": {
+                                "type": "string",
+                                "description": "The variable, ready to paste in a text setting"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "object": {
+                                "type": "string",
+                                "description": "Set on a record: the object it is"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "variables": [
+                      {
+                        "variable": "{{trigger.message.lead.email}}",
+                        "label": "Message › Lead › Email"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workflow or step not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Step not found"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflow-blocks": {
+      "get": {
+        "summary": "List workflow triggers and steps",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "The triggers and steps the team can use in a workflow. With `triggerType`, each step says whether it can follow that trigger.",
+        "parameters": [
+          {
+            "name": "triggerType",
+            "in": "query",
+            "required": false,
+            "description": "A trigger type, to check each step against",
+            "schema": {
+              "type": "string"
+            },
+            "example": "leadReplied"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "triggers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "trigger",
+                                  "step"
+                                ]
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "consumesCredits": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "allOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "trigger",
+                                      "step"
+                                    ]
+                                  },
+                                  "category": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "description": {
+                                    "type": "string"
+                                  },
+                                  "consumesCredits": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "usable": {
+                                    "type": "boolean"
+                                  },
+                                  "unusableReason": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "triggers": [
+                      {
+                        "type": "leadReplied",
+                        "kind": "trigger",
+                        "category": "campaign",
+                        "label": "New lead replied",
+                        "description": "Starts a run each time a lead replies to a campaign."
+                      }
+                    ],
+                    "steps": [
+                      {
+                        "type": "classifyReply",
+                        "kind": "step",
+                        "category": "inbox",
+                        "label": "Classify message",
+                        "description": "Tags the reply with the inbox tags that fit, by AI.",
+                        "consumesCredits": true,
+                        "usable": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown trigger type",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Bad request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflow-blocks/{type}": {
+      "get": {
+        "summary": "Describe a workflow trigger or step",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "A trigger's or a step's config JSON Schema and the variables it hands on. A step's variables read `{{<stepId>.…}}`: replace `<stepId>` with the step's id.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "A trigger or a step type",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ifCondition"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "trigger",
+                                "step"
+                              ]
+                            },
+                            "category": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "consumesCredits": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "configSchema": {
+                              "type": "object",
+                              "nullable": true
+                            },
+                            "outputs": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "variable": {
+                                    "type": "string",
+                                    "description": "The variable, ready to paste in a text setting"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "object": {
+                                    "type": "string",
+                                    "description": "Set on a record: the object it is"
+                                  }
+                                }
+                              }
+                            },
+                            "requiredTriggerObject": {
+                              "type": "string"
+                            },
+                            "branches": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "type": "ifCondition",
+                    "kind": "step",
+                    "category": "conditions",
+                    "label": "If",
+                    "description": "Splits the run in two branches, yes and no.",
+                    "configSchema": {
+                      "type": "object"
+                    },
+                    "outputs": [
+                      {
+                        "variable": "{{<stepId>.path}}",
+                        "label": "If › Branch"
+                      }
+                    ],
+                    "branches": [
+                      "yes",
+                      "no"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown trigger or step type",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Bad request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
