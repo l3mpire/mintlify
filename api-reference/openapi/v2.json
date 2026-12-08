@@ -73,7 +73,7 @@
       },
       "TableColumnType": {
         "type": "string",
-        "description": "Column type. Data types hold values you write (`text`, `number`, `date`, `url`, `email`, `select`, `score`, `rating`, `boolean`); action types compute them when run: `findEmail`, `findPhone`, `verify`, `linkedin`, `firmographics` (enrichments), `aiPrompt` (AI column), `formula`; export types push each row to lemlist when run, free of credits: `pushLemlist` (the row's contact on a contact table, its company on a company table), `pushCampaign` (the row as a lead of a campaign; contact tables only). Export columns always come last and no column may read them.",
+        "description": "Column type. Data types hold values you write (`text`, `number`, `date`, `url`, `email`, `select`, `score`, `rating`, `boolean`); action types compute them when run: `findEmail`, `findPhone`, `verify`, `linkedin`, `firmographics` (enrichments), `aiPrompt` (AI column), `formula`, `roundRobin` (assigns each row, in table order, the next team member or value of a rotation; free); export types push each row to lemlist when run, free of credits: `pushLemlist` (the row's contact on a contact table, its company on a company table), `pushCampaign` (the row as a lead of a campaign; contact tables only). Export columns always come last and no column may read them.",
         "enum": [
           "text",
           "number",
@@ -91,6 +91,7 @@
           "firmographics",
           "aiPrompt",
           "formula",
+          "roundRobin",
           "pushLemlist",
           "pushCampaign"
         ]
@@ -334,7 +335,7 @@
         }
       },
       "TableColumnConfig": {
-        "description": "Configuration of a column, by type: a `select` column's `options`; an enrichment's `sources` (column ids by role); an `aiPrompt` column's prompt settings; a `formula`'s `source` (references written `{{Column name}}`), `outputType` and `options`; a `pushLemlist` column's `mapping` (column ids), `duplicates` and `listId`; a `pushCampaign` column's `campaignId`, `mapping`, `duplicates`, `deduplicate` and `deduplicateCooldownDays`.",
+        "description": "Configuration of a column, by type: a `select` column's `options`; an enrichment's `sources` (column ids by role); an `aiPrompt` column's prompt settings; a `formula`'s `source` (references written `{{Column name}}`), `outputType` and `options`; a `roundRobin` column's `source` with its `members` or `values`; a `pushLemlist` column's `mapping` (column ids), `duplicates` and `listId`; a `pushCampaign` column's `campaignId`, `mapping`, `duplicates`, `deduplicate` and `deduplicateCooldownDays`.",
         "oneOf": [
           {
             "type": "object",
@@ -442,6 +443,76 @@
               },
               "options": {
                 "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Round robin (members)",
+            "required": [
+              "source",
+              "members"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "members"
+                ]
+              },
+              "members": {
+                "type": "array",
+                "description": "Team members in rotation order. A member who left the team stays listed with `left: true` and is skipped by the rotation.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "User id (`usr_…`)"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "Primary email, what the member's cells hold; absent once the member left the team"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Name; absent once the member left the team"
+                    },
+                    "left": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Present once the member left the team"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Round robin (values)",
+            "required": [
+              "source",
+              "values"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "custom"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "description": "Values in rotation order: the cells are a select of them",
                 "items": {
                   "type": "string"
                 }
@@ -708,7 +779,7 @@
       },
       "TableColumnConfigInput": {
         "type": "object",
-        "description": "Configuration fields; each fits some column types only: `options` a `select`, `sources` an enrichment, `prompt` / `promptConfig` an `aiPrompt` (`prompt` wins over `promptConfig.prompt`), `formula` a `formula`, `mapping` and `duplicates` an export column, `listId` a `pushLemlist`, `campaignId`, `deduplicate` and `deduplicateCooldownDays` a `pushCampaign`. A field another type takes answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields`. On update, the export fields sent are merged over the current config.",
+        "description": "Configuration fields; each fits some column types only: `options` a `select`, `sources` an enrichment, `prompt` / `promptConfig` an `aiPrompt` (`prompt` wins over `promptConfig.prompt`), `formula` a `formula`, `members` or `values` a `roundRobin`, `mapping` and `duplicates` an export column, `listId` a `pushLemlist`, `campaignId`, `deduplicate` and `deduplicateCooldownDays` a `pushCampaign`. A field another type takes answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields`. On update, the export fields sent are merged over the current config.",
         "properties": {
           "sources": {
             "type": "object",
@@ -796,6 +867,25 @@
               }
             }
           },
+          "members": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            },
+            "description": "A `roundRobin` column's rotation of team members, in order: each a user id (`usr_…`) or any email of the member, case-insensitive. The cell of each row holds the member's primary email. One that is not a team member answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.members`. Never with `values`; on update, the whole new rotation (a member who left the team may stay). The next row goes to the member that was next, unless the members kept are reordered: the rotation then restarts from the first one."
+          },
+          "values": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "A `roundRobin` column's rotation of free values, in order, trimmed and deduplicated case-insensitively; the cells are a select of them. Never with `members`; on update, the whole new rotation."
+          },
           "mapping": {
             "type": "array",
             "maxItems": 175,
@@ -870,12 +960,12 @@
               "autoRun": {
                 "type": "boolean",
                 "default": false,
-                "description": "Action and export columns only (enrichments, `aiPrompt`, `formula`, `pushLemlist`, `pushCampaign`): run the column by itself on the rows inserted into the table from then on; rows already in the table wait for a run. An export column with auto run pushes each new row to lemlist once its other cells are done. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
+                "description": "Action and export columns only (enrichments, `aiPrompt`, `formula`, `roundRobin`, `pushLemlist`, `pushCampaign`): run the column by itself on the rows inserted into the table from then on; rows already in the table wait for a run. An export column with auto run pushes each new row to lemlist once its other cells are done. Defaults to `true` for a `roundRobin` column, so each new row gets its owner. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
               },
               "condition": {
                 "type": "string",
                 "maxLength": 8192,
-                "description": "Action and export columns only (enrichments, `aiPrompt`, `formula`, `pushLemlist`, `pushCampaign`): a formula, in the language of formula columns, that a row must make true for the column to run on it, such as `!!{{Email}}`, `{{Company size}} > 50` or `CONTAINS({{Job title}}, \"VP\")`. Empty text, `0`, `null` and `false` are false; any other text is true, the text `\"false\"` included. `==` is case-sensitive, `CONTAINS` is not. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"condition\"]`; a formula that does not compile or reads the column itself answers `400 ENRICHMENT_TABLE_FORMULA_INVALID` (`details.errors`), one reading an output of the column `400 ENRICHMENT_TABLE_COLUMN_CYCLE`"
+                "description": "Action and export columns only (enrichments, `aiPrompt`, `formula`, `roundRobin`, `pushLemlist`, `pushCampaign`): a formula, in the language of formula columns, that a row must make true for the column to run on it, such as `!!{{Email}}`, `{{Company size}} > 50` or `CONTAINS({{Job title}}, \"VP\")`. Empty text, `0`, `null` and `false` are false; any other text is true, the text `\"false\"` included. `==` is case-sensitive, `CONTAINS` is not. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"condition\"]`; a formula that does not compile or reads the column itself answers `400 ENRICHMENT_TABLE_FORMULA_INVALID` (`details.errors`), one reading an output of the column `400 ENRICHMENT_TABLE_COLUMN_CYCLE`"
               }
             }
           },
