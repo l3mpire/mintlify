@@ -465,7 +465,7 @@
               },
               "members": {
                 "type": "array",
-                "description": "Team members in rotation order. A member who left the team stays listed with `left: true` and is skipped by the rotation; once the user is gone, only its `id` and `left` are left.",
+                "description": "Team members in rotation order. A member who left the team stays listed as only its `id` and `left: true`, and is skipped by the rotation.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -478,18 +478,18 @@
                     },
                     "email": {
                       "type": "string",
-                      "description": "Primary email, what the member's cells hold; absent once the user is gone"
+                      "description": "Primary email, what the member's cells hold; absent once the member left the team"
                     },
                     "name": {
                       "type": "string",
-                      "description": "Name; absent once the user is gone"
+                      "description": "Name; absent once the member left the team"
                     },
                     "left": {
                       "type": "boolean",
                       "enum": [
                         true
                       ],
-                      "description": "Present once the member left the team or the user is gone"
+                      "description": "Present once the member left the team"
                     }
                   }
                 }
