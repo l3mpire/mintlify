@@ -51932,6 +51932,523 @@
           }
         }
       }
+    },
+    "/workflows/{workflowId}/publish": {
+      "post": {
+        "summary": "Publish a workflow",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "The workflow's draft becomes its live version. `updatedAt` is the draft's date as last read: a draft saved since is refused.",
+        "parameters": [
+          {
+            "name": "workflowId",
+            "in": "path",
+            "required": true,
+            "description": "The workflow id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wfl_Example000000001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "updatedAt"
+                ],
+                "properties": {
+                  "updatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              },
+              "example": {
+                "updatedAt": "2026-12-08T10:00:00.000Z"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string"
+                        },
+                        "publishedVersion": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "status": "live",
+                    "publishedVersion": {
+                      "_id": "wfv_Example000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The draft cannot be published: the error names why",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Bad request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta, or the user cannot manage workflows",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workflow not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Workflow not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The draft changed since it was read, or another publish is running",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Draft outdated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflows/{workflowId}/pause": {
+      "post": {
+        "summary": "Pause a workflow",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "No new run starts; runs in progress stop once their current step ends. Test runs go on.",
+        "parameters": [
+          {
+            "name": "workflowId",
+            "in": "path",
+            "required": true,
+            "description": "The workflow id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wfl_Example000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "statuses": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "live",
+                              "paused"
+                            ]
+                          }
+                        },
+                        "failed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "statuses": {
+                      "wfl_Example000000001": "paused"
+                    },
+                    "failed": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta, or the user cannot manage workflows",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflows/{workflowId}/resume": {
+      "post": {
+        "summary": "Resume a workflow",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "A paused workflow runs again, with the live version it had. Draft changes are not published.",
+        "parameters": [
+          {
+            "name": "workflowId",
+            "in": "path",
+            "required": true,
+            "description": "The workflow id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wfl_Example000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "statuses": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "live",
+                              "paused"
+                            ]
+                          }
+                        },
+                        "failed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "statuses": {
+                      "wfl_Example000000001": "live"
+                    },
+                    "failed": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta, or the user cannot manage workflows",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflows/{workflowId}/test": {
+      "post": {
+        "summary": "Test a workflow",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "Runs the workflow's draft once, as its trigger would on the record given, without publishing it. Its steps act for real.",
+        "parameters": [
+          {
+            "name": "workflowId",
+            "in": "path",
+            "required": true,
+            "description": "The workflow id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wfl_Example000000001"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contactId": {
+                    "type": "string"
+                  },
+                  "companyId": {
+                    "type": "string"
+                  },
+                  "leadId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "contactId": "ctc_Example000000001"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "runId": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "runId": "wfr_Example000000001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nothing to test, or a malformed id",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Bad request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta, or the user cannot manage workflows",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workflow not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Workflow not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A test of the workflow is already running",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Test in progress"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflow-runs/{runId}": {
+      "get": {
+        "summary": "Get a workflow run",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "A run, the version it ran and each step's activity, oldest first.",
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "description": "The run id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wfr_Example000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "run": {
+                          "type": "object"
+                        },
+                        "version": {
+                          "type": "object"
+                        },
+                        "activities": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "records": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "run": {
+                      "_id": "wfr_Example000000001",
+                      "status": "done"
+                    },
+                    "version": {
+                      "trigger": {},
+                      "steps": []
+                    },
+                    "activities": [],
+                    "records": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta, or the user cannot manage workflows",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Run not found"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
