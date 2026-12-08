@@ -50890,6 +50890,194 @@
       }
     },
     "/workflows": {
+      "post": {
+        "summary": "Create a workflow",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "Creates a draft workflow and applies the operations to it, all or none: nothing is created if one fails. Requires the Workflows beta.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The workflow's new name"
+                  },
+                  "operations": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "op"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "setTrigger",
+                            "addStep",
+                            "updateStep",
+                            "removeStep"
+                          ]
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "setTrigger, addStep: the trigger or step type"
+                        },
+                        "stepId": {
+                          "type": "string",
+                          "description": "updateStep, removeStep: the step's id"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "addStep, updateStep: the step's name"
+                        },
+                        "config": {
+                          "type": "object",
+                          "description": "The block's settings, merged over its defaults (addStep, setTrigger) or its current ones (updateStep); a key set to null is removed"
+                        },
+                        "afterStepId": {
+                          "type": "string",
+                          "description": "addStep: the step the new one follows"
+                        },
+                        "branch": {
+                          "type": "object",
+                          "description": "addStep: the If or Switch branch the new step starts",
+                          "properties": {
+                            "stepId": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string",
+                              "description": "yes, no, a Switch case id or default"
+                            }
+                          }
+                        },
+                        "disabled": {
+                          "type": "boolean",
+                          "description": "updateStep: skip the step in runs"
+                        }
+                      }
+                    },
+                    "description": "Applied in order, all or none"
+                  }
+                }
+              },
+              "example": {
+                "operations": [
+                  {
+                    "op": "setTrigger",
+                    "type": "leadReplied"
+                  },
+                  {
+                    "op": "addStep",
+                    "type": "classifyReply"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "workflow": {
+                          "type": "object"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "addedStepIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "workflow": {
+                      "_id": "wfl_Example000000001",
+                      "name": "Tag replies",
+                      "status": "draft",
+                      "trigger": {
+                        "type": "leadReplied",
+                        "config": {}
+                      },
+                      "steps": [
+                        {
+                          "id": "wfs_Example000000001",
+                          "type": "classifyReply",
+                          "config": {}
+                        }
+                      ]
+                    },
+                    "issues": [
+                      {
+                        "code": "stepIncomplete",
+                        "stepId": "wfs_Example000000001",
+                        "message": "Fill the step's required settings."
+                      }
+                    ],
+                    "addedStepIds": [
+                      "wfs_Example000000001"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or an operation that cannot apply (nothing saved)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Operation 2 cannot apply, nothing was saved: no step wfs_x in the draft"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta, or the user cannot manage workflows",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "summary": "List workflows",
         "tags": [
@@ -50964,6 +51152,226 @@
       }
     },
     "/workflows/{workflowId}": {
+      "patch": {
+        "summary": "Edit a workflow",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "Applies the operations to the workflow's draft, all or none, and renames it if `name` is given. The live version keeps running until the next publish.",
+        "parameters": [
+          {
+            "name": "workflowId",
+            "in": "path",
+            "required": true,
+            "description": "The workflow id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wfl_Example000000001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The workflow's new name"
+                  },
+                  "operations": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "op"
+                      ],
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "setTrigger",
+                            "addStep",
+                            "updateStep",
+                            "removeStep"
+                          ]
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "setTrigger, addStep: the trigger or step type"
+                        },
+                        "stepId": {
+                          "type": "string",
+                          "description": "updateStep, removeStep: the step's id"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "addStep, updateStep: the step's name"
+                        },
+                        "config": {
+                          "type": "object",
+                          "description": "The block's settings, merged over its defaults (addStep, setTrigger) or its current ones (updateStep); a key set to null is removed"
+                        },
+                        "afterStepId": {
+                          "type": "string",
+                          "description": "addStep: the step the new one follows"
+                        },
+                        "branch": {
+                          "type": "object",
+                          "description": "addStep: the If or Switch branch the new step starts",
+                          "properties": {
+                            "stepId": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string",
+                              "description": "yes, no, a Switch case id or default"
+                            }
+                          }
+                        },
+                        "disabled": {
+                          "type": "boolean",
+                          "description": "updateStep: skip the step in runs"
+                        }
+                      }
+                    },
+                    "description": "Applied in order, all or none"
+                  }
+                }
+              },
+              "example": {
+                "operations": [
+                  {
+                    "op": "setTrigger",
+                    "type": "leadReplied"
+                  },
+                  {
+                    "op": "addStep",
+                    "type": "classifyReply"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "workflow": {
+                          "type": "object"
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "addedStepIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "workflow": {
+                      "_id": "wfl_Example000000001",
+                      "name": "Tag replies",
+                      "status": "draft",
+                      "trigger": {
+                        "type": "leadReplied",
+                        "config": {}
+                      },
+                      "steps": [
+                        {
+                          "id": "wfs_Example000000001",
+                          "type": "classifyReply",
+                          "config": {}
+                        }
+                      ]
+                    },
+                    "issues": [
+                      {
+                        "code": "stepIncomplete",
+                        "stepId": "wfs_Example000000001",
+                        "message": "Fill the step's required settings."
+                      }
+                    ],
+                    "addedStepIds": [
+                      "wfs_Example000000001"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or an operation that cannot apply (nothing saved)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Operation 2 cannot apply, nothing was saved: no step wfs_x in the draft"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta, or the user cannot manage workflows",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workflow not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Workflow not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The draft changed since it was read",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Draft outdated"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "summary": "Get a workflow",
         "tags": [
