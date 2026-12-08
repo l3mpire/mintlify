@@ -51001,6 +51001,31 @@
                           "type": "integer",
                           "description": "Credits one run of the draft costs at most: its costliest path through the If and Switch branches. Free agent runs and empty answers cost less."
                         },
+                        "unpublishedChanges": {
+                          "type": "array",
+                          "description": "What publishing would change, the trigger first and removed steps last; empty when the live version is the draft.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "added",
+                                  "edited",
+                                  "removed"
+                                ]
+                              },
+                              "block": {
+                                "type": "string",
+                                "description": "`trigger`, or the step id"
+                              },
+                              "type": {
+                                "type": "string",
+                                "description": "The trigger or step type"
+                              }
+                            }
+                          }
+                        },
                         "issues": {
                           "type": "array",
                           "items": {
@@ -51161,7 +51186,7 @@
         "tags": [
           "Workflows"
         ],
-        "description": "Applies the operations to the workflow's draft, all or none, and renames it if `name` is given. The live version keeps running until the next publish.",
+        "description": "Applies the operations to the workflow's draft, all or none, and renames it if `name` is given. The live version keeps running until the next publish. Pass the `updatedAt` you read: an edit made on a draft changed since is refused.",
         "parameters": [
           {
             "name": "workflowId",
@@ -51180,7 +51205,15 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "updatedAt"
+                ],
                 "properties": {
+                  "updatedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The draft's `workflow.updatedAt`, as the last read or edit returned it. A draft changed since is refused with a 409: read it again, then redo the edit."
+                  },
                   "name": {
                     "type": "string",
                     "description": "The workflow's new name"
@@ -51247,6 +51280,7 @@
                 }
               },
               "example": {
+                "updatedAt": "2026-12-08T10:00:00.000Z",
                 "operations": [
                   {
                     "op": "setTrigger",
@@ -51278,6 +51312,31 @@
                         "estimatedCreditsPerRun": {
                           "type": "integer",
                           "description": "Credits one run of the draft costs at most: its costliest path through the If and Switch branches. Free agent runs and empty answers cost less."
+                        },
+                        "unpublishedChanges": {
+                          "type": "array",
+                          "description": "What publishing would change, the trigger first and removed steps last; empty when the live version is the draft.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "added",
+                                  "edited",
+                                  "removed"
+                                ]
+                              },
+                              "block": {
+                                "type": "string",
+                                "description": "`trigger`, or the step id"
+                              },
+                              "type": {
+                                "type": "string",
+                                "description": "The trigger or step type"
+                              }
+                            }
+                          }
                         },
                         "issues": {
                           "type": "array",
@@ -51415,6 +51474,31 @@
                         "estimatedCreditsPerRun": {
                           "type": "integer",
                           "description": "Credits one run of the draft costs at most: its costliest path through the If and Switch branches. Free agent runs and empty answers cost less."
+                        },
+                        "unpublishedChanges": {
+                          "type": "array",
+                          "description": "What publishing would change, the trigger first and removed steps last; empty when the live version is the draft.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "added",
+                                  "edited",
+                                  "removed"
+                                ]
+                              },
+                              "block": {
+                                "type": "string",
+                                "description": "`trigger`, or the step id"
+                              },
+                              "type": {
+                                "type": "string",
+                                "description": "The trigger or step type"
+                              }
+                            }
+                          }
                         },
                         "issues": {
                           "type": "array",
