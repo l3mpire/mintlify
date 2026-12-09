@@ -17,6 +17,10 @@
   ],
   "tags": [
     {
+      "name": "Duplicates",
+      "description": "The contacts and companies lemlist suspects are one record, grouped per reason, as the Duplicates screen shows them. In closed beta."
+    },
+    {
       "name": "Enrichment Providers",
       "description": "The data providers lemlist can call to find an email or a phone.\n\nInternal providers are paid with lemlist credits and always available. External providers run on your own account: connect one by saving its API key, and it becomes available to your waterfalls. `GET /enrichments/providers` is the catalog of provider ids accepted by the waterfall endpoints."
     },
@@ -37,6 +41,240 @@
       }
     },
     "schemas": {
+      "DuplicateGroupRecord": {
+        "type": "object",
+        "description": "A record of a duplicate group. A value the record does not have is omitted.",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "Record id: `ctc_` for a contact, `cpn_` for a company"
+          },
+          "name": {
+            "type": "string",
+            "description": "Full name of a contact, name of a company"
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Contacts only: every email of the contact, primary first"
+          },
+          "domain": {
+            "type": "string",
+            "description": "Companies only: the domain of the company"
+          },
+          "linkedinUrl": {
+            "type": "string",
+            "description": "LinkedIn URL"
+          },
+          "linkedinUrlSalesNav": {
+            "type": "string",
+            "description": "LinkedIn Sales Navigator URL"
+          },
+          "crmId": {
+            "type": "string",
+            "description": "The record's id in your connected CRM, when it is synced"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "name",
+          "createdAt"
+        ]
+      },
+      "DuplicateGroup": {
+        "type": "object",
+        "description": "Records of one type that lemlist suspects are one record, for one reason.",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "Group id (`dcl_`)"
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "company"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "crm_link_conflict",
+              "same_email",
+              "same_linkedin_url",
+              "same_linkedin_url_sales_nav",
+              "same_domain",
+              "similar_names",
+              "same_people_db_profile",
+              "conflicting_identifiers"
+            ],
+            "description": "Why the records are grouped. `crm_link_conflict`: they claim the same CRM record. `same_people_db_profile`: they are one profile of the People Database. `conflicting_identifiers`: an imported row pointed at both, so it was not imported. `similar_names`: their names are close, a suggestion to check."
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "email",
+              "linkedinUrl",
+              "linkedinUrlSalesNav",
+              "domain",
+              "name",
+              "crmObjectId",
+              "coreSignalId",
+              "linkedinMemberId",
+              "sharedDomain",
+              "multiple"
+            ],
+            "description": "The value the records collide on"
+          },
+          "conflictingValues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values the records collide on; empty for a group of similar names"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "crm_sync",
+                "enrichment",
+                "import_conflict",
+                "fuzzy_match",
+                "jev_match",
+                "linkedin_member_id",
+                "shared_domain"
+              ]
+            },
+            "description": "The detectors that found the group"
+          },
+          "similarityScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "How close the names are: `similar_names` groups only"
+          },
+          "recordCount": {
+            "type": "integer",
+            "description": "Records in the group"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateGroupRecord"
+            },
+            "description": "The first records of the group, oldest first"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "entityType",
+          "reason",
+          "field",
+          "conflictingValues",
+          "sources",
+          "recordCount",
+          "records",
+          "createdAt"
+        ]
+      },
+      "DuplicateGroupCountsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "contact": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "description": "Open groups of this record type"
+                  },
+                  "byReason": {
+                    "type": "object",
+                    "description": "Open groups per reason; a reason without any is absent",
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "company": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "description": "Open groups of this record type"
+                  },
+                  "byReason": {
+                    "type": "object",
+                    "description": "Open groups per reason; a reason without any is absent",
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "DuplicateGroupListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateGroup"
+            }
+          },
+          "meta": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "searchTruncated": {
+                    "type": "boolean",
+                    "description": "Present and `true` when the search matched more records than it reads: some groups are missing"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "DuplicateGroupError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable message"
+          },
+          "code": {
+            "type": "string",
+            "description": "Machine-readable error code"
+          }
+        },
+        "required": [
+          "error",
+          "code"
+        ]
+      },
       "SelfRecoveryConfig": {
         "type": "object",
         "description": "Account-level self-recovery configuration. Self-recovery watches the monitored signals and, when authorized, automatically runs recovery actions on degraded mailboxes.",
@@ -10511,6 +10749,292 @@
     }
   },
   "paths": {
+    "/duplicates/counts": {
+      "get": {
+        "summary": "Count Duplicate Groups",
+        "description": "Counts your team's open duplicate groups, per record type and per reason: the numbers of the Duplicates screen tabs, which list the contacts and the companies lemlist suspects are one record.\n\nA reason absent from `byReason` has no open group.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "operationId": "countDuplicateGroups",
+        "tags": [
+          "Duplicates"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupCountsResponse"
+                },
+                "example": {
+                  "data": {
+                    "contact": {
+                      "total": 4,
+                      "byReason": {
+                        "same_email": 3,
+                        "same_linkedin_url": 1
+                      }
+                    },
+                    "company": {
+                      "total": 0,
+                      "byReason": {}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Route unauthorized",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The duplicates beta is not enabled for your team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Internal error",
+                  "code": "INTERNAL_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/duplicates": {
+      "get": {
+        "summary": "List Duplicate Groups",
+        "description": "Lists your team's open duplicate groups of one record type, newest first, as the Duplicates screen shows them. A group holds the records of one type that collide for one reason; a record can sit in several groups of different reasons.\n\nUse `query` to find the groups of a given record, by its name, email, domain, LinkedIn URL or CRM id (the CRM id whole). A search reads at most 500 matching records: when it matches more, `meta.searchTruncated` is `true` and some groups are missing, so narrow the search.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "operationId": "listDuplicateGroups",
+        "tags": [
+          "Duplicates"
+        ],
+        "parameters": [
+          {
+            "name": "entityType",
+            "in": "query",
+            "required": true,
+            "description": "The record type of the groups.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "contact",
+                "company"
+              ]
+            },
+            "example": "company"
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "description": "Only the groups of this reason.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "crm_link_conflict",
+                "same_email",
+                "same_linkedin_url",
+                "same_linkedin_url_sales_nav",
+                "same_domain",
+                "similar_names",
+                "same_people_db_profile",
+                "conflicting_identifiers"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "Only the groups this detector found.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "crm_sync",
+                "enrichment",
+                "import_conflict",
+                "fuzzy_match",
+                "jev_match",
+                "linkedin_member_id",
+                "shared_domain"
+              ]
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Only the groups holding a record of this name, email, domain, LinkedIn URL or CRM id.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Groups per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupListResponse"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "_id": "dcl_ExAmPlEq7Rt2Kx9Wb",
+                      "entityType": "company",
+                      "reason": "same_domain",
+                      "field": "domain",
+                      "conflictingValues": [
+                        "acme.com"
+                      ],
+                      "sources": [
+                        "enrichment"
+                      ],
+                      "recordCount": 2,
+                      "records": [
+                        {
+                          "_id": "cpn_ExAmPlEm4Hs8Jd3Lp",
+                          "name": "Acme Inc",
+                          "domain": "acme.com",
+                          "linkedinUrl": "https://www.linkedin.com/company/acme",
+                          "crmId": "1234567890",
+                          "createdAt": "2026-03-02T09:00:00.000Z"
+                        },
+                        {
+                          "_id": "cpn_ExAmPlEv6Ng1Tc5Rz",
+                          "name": "Acme",
+                          "domain": "acme.com",
+                          "createdAt": "2026-05-14T16:30:00.000Z"
+                        }
+                      ],
+                      "createdAt": "2026-11-20T10:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "pagination": {
+                      "page": 1,
+                      "limit": 50,
+                      "totalRecords": 1,
+                      "totalPages": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error - a missing record type, an unknown value, an unknown parameter, or a page out of bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Validation error",
+                  "code": "VALIDATION_ERROR"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Route unauthorized",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The duplicates beta is not enabled for your team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Internal error",
+                  "code": "INTERNAL_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/self-recovery/config": {
       "get": {
         "summary": "Get Self-recovery Config",
