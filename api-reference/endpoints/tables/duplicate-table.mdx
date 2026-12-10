@@ -1,0 +1,15 @@
+---
+openapi: post /v2/tables/{tableId}/duplicate
+description: Creates a copy of a table's structure, without its rows.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+The copy is named after the table with ` (copy)` appended and keeps its columns, their config, auto run and run conditions. It starts empty: rows are not copied.
+
+Export columns start with `autoRun: false`: switch it back on with [Update Table Column](/api-reference/endpoints/tables/update-table-column) once the copy is ready to push. The copy has no webhook.
+
+When the table's contacts columns fill a linked contact table, that table is copied too, and the copy's columns fill the new one.

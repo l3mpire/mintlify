@@ -49668,6 +49668,165 @@
         }
       }
     },
+    "/v2/tables/{tableId}/duplicate": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the table to duplicate",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "post": {
+        "summary": "Duplicate Table",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nCreates a new table named after the table with ` (copy)` appended, with the same columns, their config, auto run and run conditions. Rows are not copied, export columns start with `autoRun: false`, and the copy has no webhook. When the table's contacts columns fill a linked contact table, that table is copied too. No body.\n\nA team holds at most 200 tables, the copied linked table included.",
+        "operationId": "duplicateTable",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etb_J9k8L7m6N5p4Q3r2s",
+                    "name": "Acme leads (copy)",
+                    "entityType": "contact",
+                    "rowCount": 0,
+                    "columns": [
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r01",
+                        "name": "First name",
+                        "type": "text",
+                        "role": "firstName",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r02",
+                        "name": "Last name",
+                        "type": "text",
+                        "role": "lastName",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r03",
+                        "name": "Company domain",
+                        "type": "text",
+                        "role": "companyDomain",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r04",
+                        "name": "LinkedIn URL",
+                        "type": "url",
+                        "role": "linkedinUrl",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r05",
+                        "name": "Find email",
+                        "type": "findEmail",
+                        "config": {
+                          "sources": {
+                            "firstName": "col_J9k8L7m6N5p4Q3r01",
+                            "lastName": "col_J9k8L7m6N5p4Q3r02",
+                            "companyDomain": "col_J9k8L7m6N5p4Q3r03"
+                          }
+                        },
+                        "outputs": [
+                          {
+                            "id": "col_J9k8L7m6N5p4Q3r06",
+                            "name": "Email",
+                            "key": "email",
+                            "visible": true
+                          },
+                          {
+                            "id": "col_J9k8L7m6N5p4Q3r07",
+                            "name": "Email status",
+                            "key": "emailStatus",
+                            "visible": false
+                          }
+                        ],
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        },
+                        "autoRun": true,
+                        "condition": "!!{{Company domain}}"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "409": {
+            "description": "The copy would take your team past 200 tables (`ENRICHMENT_TABLE_TABLES_LIMIT_REACHED`); nothing is created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Tables limit reached",
+                  "code": "ENRICHMENT_TABLE_TABLES_LIMIT_REACHED"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
     "/v2/tables/{tableId}/columns": {
       "parameters": [
         {
