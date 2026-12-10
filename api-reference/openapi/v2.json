@@ -43338,24 +43338,27 @@
                   },
                   "upsertOptions": {
                     "type": "array",
+                    "maxItems": 5000,
                     "items": {
                       "type": "string"
                     },
-                    "description": "Select fields only. On creation, the options (at least one). On an update, options to add when missing; the present ones and the others are kept, so the same list replays. Distinct and non-empty; compared as in the app, regardless of case and surrounding spaces (`gold` matches an existing `Gold`), and stored without surrounding spaces."
+                    "description": "Select fields only. On creation, the options (at least one). On an update, options to add when missing; the present ones and the others are kept, so the same list replays. Distinct and non-empty; compared as in the app, regardless of case and surrounding spaces (`gold` matches an existing `Gold`), and stored without surrounding spaces. At most 5,000 per call. A select holds at most 5,000 options: a call that would leave it with more answers `400 INVALID_OPTIONS` and changes nothing."
                   },
                   "renameOptions": {
                     "type": "object",
+                    "maxProperties": 5000,
                     "additionalProperties": {
                       "type": "string"
                     },
-                    "description": "Select fields only, on an update: `{ \"current value\": \"new value\" }`. The option keeps its identity, so the contacts or companies holding the current value are rewritten to the new one."
+                    "description": "Select fields only, on an update: `{ \"current value\": \"new value\" }`. The option keeps its identity, so the contacts or companies holding the current value are rewritten to the new one. At most 5,000 per call."
                   },
                   "removeOptions": {
                     "type": "array",
+                    "maxItems": 5000,
                     "items": {
                       "type": "string"
                     },
-                    "description": "Select fields only, on an update: options to drop. The contacts or companies holding one are cleared. At least one option must remain."
+                    "description": "Select fields only, on an update: options to drop. The contacts or companies holding one are cleared. At least one option must remain. At most 5,000 per call."
                   },
                   "crmPicklist": {
                     "type": "object",
@@ -43826,12 +43829,12 @@
                     }
                   },
                   "invalid-options": {
-                    "summary": "option operations malformed, or no option left",
+                    "summary": "option operations malformed, over 5,000, or no option left",
                     "value": {
                       "success": false,
                       "error": {
                         "code": "INVALID_OPTIONS",
-                        "message": "Invalid options. Expected non-empty strings of at most 400 characters, without a \"<...>\" tag, distinct regardless of case and surrounding spaces; a select keeps at least one option"
+                        "message": "Invalid options. Expected non-empty strings of at most 400 characters, without a \"<...>\" tag, distinct regardless of case and surrounding spaces, at most 5000 per operation; a select keeps from 1 to 5000 options"
                       }
                     }
                   },
