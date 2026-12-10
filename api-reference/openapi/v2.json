@@ -34526,7 +34526,7 @@
             "description": "Method not allowed"
           },
           "504": {
-            "description": "`READ_TOO_SLOW`: a `crmSyncStatus` read took more than 10 seconds. Without a `listId`, that filter reads every company of the team: pass a `listId` to narrow it; the same request will time out again.",
+            "description": "`READ_TOO_SLOW`: the search took more than 10 seconds. A `search` on the name and a `crmSyncStatus` filter both read every company of the team unless a `listId` narrows them: pass a `listId`, or a more specific `search`; the same request will time out again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -34536,7 +34536,7 @@
                   "success": false,
                   "error": {
                     "code": "READ_TOO_SLOW",
-                    "message": "The read took too long: pass a listId to narrow crmSyncStatus"
+                    "message": "The read took too long: pass a listId, or narrow search or crmSyncStatus"
                   }
                 }
               }
