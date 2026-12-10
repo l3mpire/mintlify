@@ -14,11 +14,10 @@ To make sure everyone gets a fair and seemless use of our services, we apply rat
 
 ## Know where you stand
 
-The responses of all queries provide will tell you where you stand with your rate limits. More specifically, you'll always have the following headers:
+The responses of all queries will tell you where you stand with your rate limits. More specifically, you'll always have the following headers:
 
 | Header | Description |
 | :--- | :--- |
-| `Retry-After` | The number of seconds in which you can retry |
 | `X-RateLimit-Limit` | The maximum requests in that time |
 | `X-RateLimit-Remaining` | The number of remaining requests you can make |
 | `X-RateLimit-Reset` | The date when the rate limit will reset |
@@ -26,7 +25,6 @@ The responses of all queries provide will tell you where you stand with your rat
 And here's a concrete example of what they could look like:
 ```json
 {
-    "Retry-After": 2,
     "X-RateLimit-Limit": 20,
     "X-RateLimit-Remaining": 7,
     "X-RateLimit-Reset": "Tue Feb 16 2021 09:02:42 GMT+0100 (Central European Standard Time)"
@@ -34,5 +32,20 @@ And here's a concrete example of what they could look like:
 ```
 
 > Pay special attention to the human-readable date format of `X-RateLimit-Reset`.
+
+## When you hit the limit
+
+A request over the limit is answered with a `429 Too Many Requests` status and a `Retry-After` header: the whole number of seconds to wait before you retry.
+
+```json
+{
+    "Retry-After": 1,
+    "X-RateLimit-Limit": 20,
+    "X-RateLimit-Remaining": 0,
+    "X-RateLimit-Reset": "Tue Feb 16 2021 09:02:42 GMT+0100 (Central European Standard Time)"
+}
+```
+
+> `Retry-After` is only sent with a `429` response, never with a successful one.
 
 <SnippetFeedback />
