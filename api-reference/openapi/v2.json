@@ -247,6 +247,17 @@
           }
         }
       },
+      "LeadHold": {
+        "type": "object",
+        "description": "Present when `isOnHold` is `true`.",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "description": "Why the lead is on hold. `singleActiveCampaign`: its contact is active in another campaign."
+          }
+        },
+        "required": ["rule"]
+      },
       "LeadV2": {
         "type": "object",
         "description": "A lead as the v2 endpoints return it: GET /leads/{email}, GET /leads with `version=v2`, and the `lead` nested in GET /activities with `version=v2`. `createdAt` is the date the lead was added to its campaign.",
@@ -268,6 +279,13 @@
           "isPaused": {
             "type": "boolean",
             "description": "Whether the lead is paused"
+          },
+          "isOnHold": {
+            "type": "boolean",
+            "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+          },
+          "hold": {
+            "$ref": "#/components/schemas/LeadHold"
           },
           "state": {
             "type": "string",
@@ -20973,6 +20991,13 @@
                         "type": "boolean",
                         "description": "Indicates if the lead is paused"
                       },
+                      "isOnHold": {
+                        "type": "boolean",
+                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      },
+                      "hold": {
+                        "$ref": "#/components/schemas/LeadHold"
+                      },
                       "campaignId": {
                         "type": "string",
                         "description": "ID of the campaign the lead is associated with"
@@ -21465,6 +21490,13 @@
                       "type": "boolean",
                       "description": "Whether the lead is paused in the campaign"
                     },
+                    "isOnHold": {
+                      "type": "boolean",
+                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                    },
+                    "hold": {
+                      "$ref": "#/components/schemas/LeadHold"
+                    },
                     "contactId": {
                       "type": "string",
                       "description": "Associated contact ID"
@@ -21664,6 +21696,13 @@
                     "isPaused": {
                       "type": "boolean"
                     },
+                    "isOnHold": {
+                      "type": "boolean",
+                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                    },
+                    "hold": {
+                      "$ref": "#/components/schemas/LeadHold"
+                    },
                     "campaignId": {
                       "type": "string"
                     }
@@ -21809,6 +21848,13 @@
                     "isPaused": {
                       "type": "boolean",
                       "description": "Whether the lead is paused in the campaign"
+                    },
+                    "isOnHold": {
+                      "type": "boolean",
+                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                    },
+                    "hold": {
+                      "$ref": "#/components/schemas/LeadHold"
                     },
                     "contactId": {
                       "type": "string",
@@ -22032,6 +22078,13 @@
                     "isPaused": {
                       "type": "boolean"
                     },
+                    "isOnHold": {
+                      "type": "boolean",
+                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                    },
+                    "hold": {
+                      "$ref": "#/components/schemas/LeadHold"
+                    },
                     "campaignId": {
                       "type": "string"
                     },
@@ -22133,6 +22186,13 @@
                     "isPaused": {
                       "type": "boolean"
                     },
+                    "isOnHold": {
+                      "type": "boolean",
+                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                    },
+                    "hold": {
+                      "$ref": "#/components/schemas/LeadHold"
+                    },
                     "campaignId": {
                       "type": "string"
                     },
@@ -22188,7 +22248,7 @@
       ],
       "post": {
         "summary": "Resume Paused Lead",
-        "description": "Resumes the lead. When the campaign has reached its end date, the lead is not resumed: it is returned with `isPaused: true` and no error.",
+        "description": "Resumes the lead. When the campaign has reached its end date, the lead is not resumed: it is returned with `isPaused: true` and no error. A lead kept on hold is returned with `isPaused: true` and `isOnHold: true`, and no error: it resumes on its own once `hold.rule` lets it.",
         "tags": [
           "Leads"
         ],
@@ -22235,6 +22295,13 @@
                       },
                       "isPaused": {
                         "type": "boolean"
+                      },
+                      "isOnHold": {
+                        "type": "boolean",
+                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      },
+                      "hold": {
+                        "$ref": "#/components/schemas/LeadHold"
                       },
                       "campaignId": {
                         "type": "string"
@@ -22363,6 +22430,10 @@
                       },
                       "isPaused": {
                         "type": "boolean"
+                      },
+                      "isOnHold": {
+                        "type": "boolean",
+                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
                       },
                       "campaignId": {
                         "type": "string"
@@ -22722,6 +22793,13 @@
                       "isPaused": {
                         "type": "boolean"
                       },
+                      "isOnHold": {
+                        "type": "boolean",
+                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      },
+                      "hold": {
+                        "$ref": "#/components/schemas/LeadHold"
+                      },
                       "campaignId": {
                         "type": "string"
                       },
@@ -22838,6 +22916,13 @@
                       },
                       "isPaused": {
                         "type": "boolean"
+                      },
+                      "isOnHold": {
+                        "type": "boolean",
+                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      },
+                      "hold": {
+                        "$ref": "#/components/schemas/LeadHold"
                       },
                       "campaignId": {
                         "type": "string"
@@ -22963,6 +23048,13 @@
                     "isPaused": {
                       "type": "boolean"
                     },
+                    "isOnHold": {
+                      "type": "boolean",
+                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                    },
+                    "hold": {
+                      "$ref": "#/components/schemas/LeadHold"
+                    },
                     "campaignId": {
                       "type": "string"
                     },
@@ -23083,6 +23175,13 @@
                     },
                     "isPaused": {
                       "type": "boolean"
+                    },
+                    "isOnHold": {
+                      "type": "boolean",
+                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                    },
+                    "hold": {
+                      "$ref": "#/components/schemas/LeadHold"
                     },
                     "campaignId": {
                       "type": "string"
@@ -36603,6 +36702,7 @@
                     "lead": {
                       "_id": "lea_fiDpiGV585wy3Oii2",
                       "isPaused": false,
+                      "isOnHold": false,
                       "state": "manualNotInterested",
                       "personalized": false,
                       "source": "api",
@@ -36660,6 +36760,7 @@
                     "lead": {
                       "_id": "lea_fiDpiGV585wy3Oii2",
                       "isPaused": false,
+                      "isOnHold": false,
                       "state": "manualNotInterested",
                       "personalized": false,
                       "source": "api",
@@ -36706,6 +36807,7 @@
                     "lead": {
                       "_id": "lea_fiDpiGV585wy3Oii2",
                       "isPaused": false,
+                      "isOnHold": false,
                       "state": "manualNotInterested",
                       "personalized": false,
                       "source": "api",
@@ -36761,6 +36863,7 @@
                     "lead": {
                       "_id": "lea_wj47uWhDbbN6Qq6oT",
                       "isPaused": false,
+                      "isOnHold": false,
                       "state": "emailsUnsubscribed",
                       "personalized": false,
                       "source": "manually",
@@ -36811,6 +36914,7 @@
                     "lead": {
                       "_id": "lea_wj47uWhDbbN6Qq6oT",
                       "isPaused": false,
+                      "isOnHold": false,
                       "state": "emailsUnsubscribed",
                       "personalized": false,
                       "source": "manually",
