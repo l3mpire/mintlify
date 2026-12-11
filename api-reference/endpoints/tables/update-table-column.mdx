@@ -14,4 +14,6 @@ description: Renames a column of a table, changes its config, its run condition 
 
 `condition` fits an action column only, like `autoRun`: the column then runs only on the rows that make it true ([Run condition](/api-reference/endpoints/tables/run-table#run-condition)). `null` or `""` removes it.
 
+A `sourceContacts` column also takes `personaId` and `maxContactsPerCompany`; a `suggestContacts` column takes neither. A contacts column keeps its child contact table.
+
 A `lemlistData` column (Pull lemlist data, added from the app) takes no config field: only its name, `autoRun` and `condition` change; a config field answers `400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`.

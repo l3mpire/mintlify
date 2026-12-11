@@ -33,3 +33,11 @@ An action column (enrichment, AI or formula) can carry a `condition`: a formula,
 - Auto runs and column, row and full runs skip the rows where the condition is false or errors, `force` included: the cell ends `skipped` with reason `condition_not_met` and uses no credits. Running a single cell from the app ignores the condition.
 - The condition is not evaluated again when the columns it reads change later.
 - On a data or output column, `condition` answers `400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: ["condition"]`. A condition that does not compile or reads its own column answers `400` `ENRICHMENT_TABLE_FORMULA_INVALID` with `details.errors`; one reading an output of its own column, `400` `ENRICHMENT_TABLE_COLUMN_CYCLE`.
+
+## Contacts columns
+
+- A `sourceContacts` column uses no credits: each company row it runs on spends one search of your team's daily People Database search quota. Once the quota is spent, its cells wait and are retried later.
+- A `suggestContacts` column costs 1 credit per company row. While your credits or the daily limit of AI buying committee runs refuse it, its cells wait and resume on their own.
+- A run of a `sourceContacts` column whose persona was deleted answers `400` `ENRICHMENT_TABLE_COLUMN_PERSONA_MISSING`: set a new `personaId` with [Update Table Column](/api-reference/endpoints/tables/update-table-column). A run of a `suggestContacts` column answers `422` `ABS_CONTACT_SOURCING_NO_AI_CONTEXT` while your team's AI Context Center is not set up, `422` `ABS_CONTACT_SOURCING_NO_BUYING_COMMITTEE` while its buying committee could not be built. `dryRun` checks neither.
+
+See [Contacts columns](/api-reference/endpoints/tables/add-table-columns#contacts-columns).
