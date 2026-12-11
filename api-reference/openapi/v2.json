@@ -195,7 +195,7 @@
           },
           "expectedCount": {
             "type": "integer",
-            "minimum": 0,
+            "minimum": 1,
             "description": "Required with `confirmed: true`: the preview's `groups`. The merge is refused when the selection no longer holds that many groups."
           }
         },
@@ -226,6 +226,10 @@
                 "type": "integer",
                 "description": "Records the merge would delete"
               },
+              "sliced": {
+                "type": "integer",
+                "description": "Groups too big to merge in one pass: until they end, your team's other merges wait"
+              },
               "examples": {
                 "type": "array",
                 "items": {
@@ -238,6 +242,7 @@
               "status",
               "groups",
               "recordsToDelete",
+              "sliced",
               "examples"
             ]
           }
@@ -11089,6 +11094,7 @@
                     "status": "awaiting_confirmation",
                     "groups": 12,
                     "recordsToDelete": 13,
+                    "sliced": 0,
                     "examples": [
                       {
                         "_id": "dcl_ExAmPlEq7Rt2Kx9Wb",

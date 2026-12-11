@@ -5,7 +5,7 @@ description: Previews, then merges, the duplicate groups of one record type and 
 
 A merge takes two calls, so nothing is deleted before someone has seen what it takes.
 
-1. **Preview.** Send the selection and the survivor rule without `confirmed`. Nothing is written. The answer gives the groups the merge would take (`groups`), the records it would delete (`recordsToDelete`) and its first 3 groups.
+1. **Preview.** Send the selection and the survivor rule without `confirmed`. Nothing is written. The answer gives the groups the merge would take (`groups`), the records it would delete (`recordsToDelete`) and its first 3 groups. `sliced` counts the groups too big to merge in one pass: until they end, your team's other merges wait. A preview of 0 groups has nothing to merge.
 2. **Merge.** Send the same body with `confirmed: true` and `expectedCount` set to the preview's `groups`. The merge is queued (`202`) and its `batchId` returned. The groups then merge one at a time in the background: follow them with [Get Duplicate Merge Status](/api-reference/endpoints/duplicates/get-duplicate-merge-status).
 
 If the selection changed between the two calls (a group merged or dismissed meanwhile, a new one detected), the merge is refused with `409` and the code `DUPLICATE_CLUSTERS_BULK_MERGE_COUNT_CHANGED`: preview again.
