@@ -1,0 +1,20 @@
+---
+openapi: post /v2/tables/{tableId}/runs
+description: Runs the action columns of a table, or estimates their credits.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Runs spend credits. Estimate first: the same body with `dryRun: true` answers `200` with the most credits the run can use, and starts nothing.
+
+| Body | Runs |
+| ---- | ---- |
+| `{}` | every action column, on every row |
+| `{ "columns": ["Find email"] }` | one column, on every row |
+| `{ "columns": ["Find email"], "limit": 10 }` | one column, on the first 10 rows |
+| `{ "rowIds": [...] }` or `{ "selection": {...} }` | every action column, on those rows |
+
+Without `dryRun`, the run starts in the background and the call answers `202` with a `runId`. Poll [Get Table Run](/api-reference/endpoints/tables/get-table-run) until `status` is `done`. A run cannot be cancelled.
