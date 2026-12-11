@@ -1,0 +1,16 @@
+---
+openapi: post /duplicates/dismiss
+description: Marks the duplicate groups of one record type and one reason as not duplicates.
+---
+
+A dismissed group is no longer proposed, and no record changes. Use it for groups that are not one record, such as two companies sharing a domain, or two people with close names.
+
+The groups are chosen as for [Merge Duplicate Groups](/api-reference/endpoints/duplicates/merge-duplicate-groups#choosing-the-groups): one record type and one reason, narrowed by `source`, `query`, `clusterIds` or `excludedClusterIds`. Groups being merged are left as they are, and so are groups of a domain many companies share.
+
+<Warning>
+There is no undo: a dismissed group is not proposed again.
+</Warning>
+
+<Warning>
+This endpoint is in closed beta. It answers `403` with the code `BETA_NOT_ENABLED` unless the duplicates beta is enabled for your team.
+</Warning>

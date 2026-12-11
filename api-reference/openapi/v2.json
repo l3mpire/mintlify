@@ -41,6 +41,304 @@
       }
     },
     "schemas": {
+      "DuplicateGroupSelection": {
+        "type": "object",
+        "description": "The groups of one record type and one reason, narrowed by the filters, then to `clusterIds` or to all but `excludedClusterIds`. 1000 ids at most in all.",
+        "properties": {
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "company"
+            ],
+            "description": "The record type of the groups."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "crm_link_conflict",
+              "same_email",
+              "same_linkedin_url",
+              "same_linkedin_url_sales_nav",
+              "same_domain",
+              "similar_names",
+              "same_people_db_profile",
+              "conflicting_identifiers"
+            ],
+            "description": "The reason of the groups: one call acts on one record type and one reason."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "crm_sync",
+              "enrichment",
+              "import_conflict",
+              "fuzzy_match",
+              "jev_match",
+              "linkedin_member_id",
+              "shared_domain"
+            ],
+            "description": "Only the groups this detector found."
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Only the groups holding a record of this name, email, domain, LinkedIn URL or CRM id."
+          },
+          "clusterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^dcl_[a-zA-Z0-9]{17}$"
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "Only these groups (their `_id`), among those the filters match. One group: `[its _id]`."
+          },
+          "excludedClusterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^dcl_[a-zA-Z0-9]{17}$"
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "Every group the filters match but these (their `_id`)."
+          }
+        },
+        "required": [
+          "entityType",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "DuplicateGroupMergeRequest": {
+        "type": "object",
+        "description": "A selection of groups to merge, the survivor rule, and the confirmation once previewed.",
+        "properties": {
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "company"
+            ],
+            "description": "The record type of the groups."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "crm_link_conflict",
+              "same_email",
+              "same_linkedin_url",
+              "same_linkedin_url_sales_nav",
+              "same_domain",
+              "similar_names",
+              "same_people_db_profile",
+              "conflicting_identifiers"
+            ],
+            "description": "The reason of the groups: one call acts on one record type and one reason."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "crm_sync",
+              "enrichment",
+              "import_conflict",
+              "fuzzy_match",
+              "jev_match",
+              "linkedin_member_id",
+              "shared_domain"
+            ],
+            "description": "Only the groups this detector found."
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Only the groups holding a record of this name, email, domain, LinkedIn URL or CRM id."
+          },
+          "clusterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^dcl_[a-zA-Z0-9]{17}$"
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "Only these groups (their `_id`), among those the filters match. One group: `[its _id]`."
+          },
+          "excludedClusterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^dcl_[a-zA-Z0-9]{17}$"
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "Every group the filters match but these (their `_id`)."
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "synced_with_crm",
+              "most_recent_engagement",
+              "most_recently_updated",
+              "most_recently_created",
+              "oldest_created"
+            ],
+            "description": "Which record of each group survives, with no default. `synced_with_crm`: the one linked to your connected CRM (refused without a CRM). `most_recent_engagement`: the one contacted last. `most_recently_updated`, `most_recently_created`, `oldest_created`: by date."
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "`true` to merge, with `expectedCount`. Omit it, or `false`, to get the preview."
+          },
+          "expectedCount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Required with `confirmed: true`: the preview's `groups`. The merge is refused when the selection no longer holds that many groups."
+          }
+        },
+        "required": [
+          "entityType",
+          "reason",
+          "strategy"
+        ],
+        "additionalProperties": false
+      },
+      "DuplicateGroupMergePreviewResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "awaiting_confirmation"
+                ]
+              },
+              "groups": {
+                "type": "integer",
+                "description": "Groups the merge would take: send it as `expectedCount`"
+              },
+              "recordsToDelete": {
+                "type": "integer",
+                "description": "Records the merge would delete"
+              },
+              "sliced": {
+                "type": "integer",
+                "description": "Groups too big to merge in one pass: until they end, your team's other merges wait"
+              },
+              "searchTruncated": {
+                "type": "boolean",
+                "description": "Present and `true` when `query` matched more records than a search reads: the merge leaves some groups out, so narrow the search"
+              },
+              "examples": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DuplicateGroup"
+                },
+                "description": "The first 3 groups of the selection"
+              }
+            },
+            "required": [
+              "status",
+              "groups",
+              "recordsToDelete",
+              "sliced",
+              "examples"
+            ]
+          }
+        }
+      },
+      "DuplicateGroupMergeQueuedResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "batchId": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Follow the merge with Get Duplicate Merge Status"
+              },
+              "groups": {
+                "type": "integer",
+                "description": "Groups queued; a group already in another merge is left out"
+              }
+            },
+            "required": [
+              "batchId",
+              "groups"
+            ]
+          }
+        }
+      },
+      "DuplicateGroupMergeStatusResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "batchId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "groups": {
+                "type": "integer",
+                "description": "Groups of the merge"
+              },
+              "pending": {
+                "type": "integer",
+                "description": "Groups not merged yet"
+              },
+              "merged": {
+                "type": "integer",
+                "description": "Groups merged"
+              },
+              "skipped": {
+                "type": "integer",
+                "description": "Groups left as they were: gone, or no longer a duplicate, by their turn"
+              },
+              "failed": {
+                "type": "integer",
+                "description": "Groups whose merge failed"
+              },
+              "done": {
+                "type": "boolean",
+                "description": "`true` once no group is pending"
+              }
+            },
+            "required": [
+              "batchId",
+              "groups",
+              "pending",
+              "merged",
+              "skipped",
+              "failed",
+              "done"
+            ]
+          }
+        }
+      },
+      "DuplicateGroupDismissResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "dismissed": {
+                "type": "integer",
+                "description": "Groups dismissed"
+              }
+            },
+            "required": [
+              "dismissed"
+            ]
+          }
+        }
+      },
       "DuplicateGroupRecord": {
         "type": "object",
         "description": "A record of a duplicate group. A value the record does not have is omitted.",
@@ -10749,6 +11047,398 @@
     }
   },
   "paths": {
+    "/duplicates/merge": {
+      "post": {
+        "summary": "Merge Duplicate Groups",
+        "description": "Merges the duplicate groups of one record type and one reason, as the Duplicates screen's bulk merge does, in two calls. Without `confirmed`, the call previews the merge and writes nothing. Called again with `confirmed: true` and `expectedCount` set to the preview's `groups`, it queues the merge and returns its `batchId`.\n\nIn each group, the surviving record keeps its id and values and takes the empty fields of the others, which are deleted. There is no undo.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "operationId": "mergeDuplicateGroups",
+        "tags": [
+          "Duplicates"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateGroupMergeRequest"
+              },
+              "examples": {
+                "preview": {
+                  "summary": "Preview",
+                  "value": {
+                    "entityType": "company",
+                    "reason": "same_domain",
+                    "strategy": "oldest_created"
+                  }
+                },
+                "confirm": {
+                  "summary": "Merge, once the preview is approved",
+                  "value": {
+                    "entityType": "company",
+                    "reason": "same_domain",
+                    "strategy": "oldest_created",
+                    "confirmed": true,
+                    "expectedCount": 12
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preview: nothing is merged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupMergePreviewResponse"
+                },
+                "example": {
+                  "data": {
+                    "status": "awaiting_confirmation",
+                    "groups": 12,
+                    "recordsToDelete": 13,
+                    "sliced": 0,
+                    "examples": [
+                      {
+                        "_id": "dcl_ExAmPlEq7Rt2Kx9Wb",
+                        "entityType": "company",
+                        "reason": "same_domain",
+                        "field": "domain",
+                        "conflictingValues": [
+                          "acme.com"
+                        ],
+                        "sources": [
+                          "enrichment"
+                        ],
+                        "recordCount": 2,
+                        "records": [
+                          {
+                            "_id": "cpn_ExAmPlEm4Hs8Jd3Lp",
+                            "name": "Acme Inc",
+                            "domain": "acme.com",
+                            "createdAt": "2026-03-02T09:00:00.000Z"
+                          },
+                          {
+                            "_id": "cpn_ExAmPlEv6Ng1Tc5Rz",
+                            "name": "Acme",
+                            "domain": "acme.com",
+                            "createdAt": "2026-05-14T16:30:00.000Z"
+                          }
+                        ],
+                        "createdAt": "2026-11-20T10:00:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Merge queued: the groups merge in the background",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupMergeQueuedResponse"
+                },
+                "example": {
+                  "data": {
+                    "batchId": "6f1c0a52-3c2e-4a8e-9a4c-2f1f4b0e8d11",
+                    "groups": 12
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error - a missing record type, reason or survivor rule, an unknown value or key, `confirmed` without `expectedCount`, or more than 1000 group ids; or `synced_with_crm` without a connected CRM (`DUPLICATE_CLUSTERS_BULK_MERGE_CRM_NOT_CONNECTED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Validation error",
+                  "code": "VALIDATION_ERROR"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The duplicates beta is not enabled for your team (`BETA_NOT_ENABLED`), or your role may not delete the records a merge deletes (`ENTITY_MERGE_DELETE_NOT_ALLOWED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The selection no longer holds `expectedCount` groups (`DUPLICATE_CLUSTERS_BULK_MERGE_COUNT_CHANGED`): preview again. Or another merge is being queued for your team (`DUPLICATE_CLUSTERS_BULK_MERGE_ALREADY_STARTING`): retry in a moment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "The selection changed since you confirmed it: check the new number and confirm again",
+                  "code": "DUPLICATE_CLUSTERS_BULK_MERGE_COUNT_CHANGED"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Route unauthorized",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Internal error",
+                  "code": "INTERNAL_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/duplicates/merge/{batchId}": {
+      "get": {
+        "summary": "Get Duplicate Merge Status",
+        "description": "Returns where a merge started by Merge Duplicate Groups stands: its groups per state, and `done` once none is pending. A merge is forgotten 30 days after it ended.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "operationId": "getDuplicateMergeStatus",
+        "tags": [
+          "Duplicates"
+        ],
+        "parameters": [
+          {
+            "name": "batchId",
+            "in": "path",
+            "required": true,
+            "description": "The `batchId` the confirmed merge returned.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "6f1c0a52-3c2e-4a8e-9a4c-2f1f4b0e8d11"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupMergeStatusResponse"
+                },
+                "example": {
+                  "data": {
+                    "batchId": "6f1c0a52-3c2e-4a8e-9a4c-2f1f4b0e8d11",
+                    "groups": 12,
+                    "pending": 4,
+                    "merged": 7,
+                    "skipped": 1,
+                    "failed": 0,
+                    "done": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error - the id is not a UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Validation error",
+                  "code": "VALIDATION_ERROR"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The duplicates beta is not enabled for your team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No merge of your team has this id, or it ended more than 30 days ago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "No bulk merge has this id: it is wrong, or its merge ended more than 30 days ago",
+                  "code": "DUPLICATE_CLUSTERS_MERGE_BATCH_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Route unauthorized",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Internal error",
+                  "code": "INTERNAL_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/duplicates/dismiss": {
+      "post": {
+        "summary": "Dismiss Duplicate Groups",
+        "description": "Marks the duplicate groups of one record type and one reason as not duplicates, as the Duplicates screen's Dismiss does: they are no longer proposed, and no record changes. There is no undo.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "operationId": "dismissDuplicateGroups",
+        "tags": [
+          "Duplicates"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateGroupSelection"
+              },
+              "example": {
+                "entityType": "company",
+                "reason": "similar_names",
+                "clusterIds": [
+                  "dcl_ExAmPlEq7Rt2Kx9Wb"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupDismissResponse"
+                },
+                "example": {
+                  "data": {
+                    "dismissed": 1
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error - a missing record type, reason or survivor rule, an unknown value or key, `confirmed` without `expectedCount`, or more than 1000 group ids",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Validation error",
+                  "code": "VALIDATION_ERROR"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The duplicates beta is not enabled for your team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Route unauthorized",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupError"
+                },
+                "example": {
+                  "error": "Internal error",
+                  "code": "INTERNAL_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/duplicates/counts": {
       "get": {
         "summary": "Count Duplicate Groups",
