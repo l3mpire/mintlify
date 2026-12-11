@@ -36,6 +36,10 @@ The bulk enrichment API is ideal for:
 
 Every input value must be a string of at most 400 characters that contains no `<…>` sequence, and `input` may only hold the input fields: anything else rejects the whole call with `WRONG_INPUT_FORMAT`.
 
+### Location
+
+`input.location` is an optional free-text location of the person, such as `Paris, France`. lemlist maps it to a country to pick the [enrichment waterfall](/api-reference/endpoints/enrichment-waterfalls/list-enrichment-waterfalls) of `find_email` and `find_phone`: a custom waterfall listing that country, or the default one when there is no location or no recognizable country. It is not sent to the data providers.
+
 ### Metadata
 
 The `metadata` field can be a string or an object whose values are strings, each of at most 400 characters and without any `<…>` sequence. It is returned in the API response and in the webhooks, allowing you to track and correlate enrichment requests. Any other value rejects the whole call with `WRONG_METADATA_FORMAT`.
