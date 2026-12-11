@@ -10811,6 +10811,32 @@
               true
             ],
             "description": "Present only on a column hidden from the team's view; rows leave it out unless asked for"
+          },
+          "autoRun": {
+            "type": "boolean",
+            "description": "Present on an action column only: `true` when the column runs by itself on the rows inserted into the table. A hidden column never runs by itself."
+          },
+          "autoRunPause": {
+            "type": "object",
+            "description": "Present only once auto run was switched off because the column kept failing, until it is switched back on",
+            "required": [
+              "reason",
+              "at"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "errors"
+                ],
+                "description": "`errors`: an auto run ended with at least 20 executed cells in this column, more than half of them failed for a technical reason (`provider_error`, `dispatch_failed`)"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When auto run was switched off"
+              }
+            }
           }
         }
       },
@@ -11026,6 +11052,11 @@
                   "type": "string"
                 },
                 "description": "Output keys of an action column to show; the others are created hidden"
+              },
+              "autoRun": {
+                "type": "boolean",
+                "default": false,
+                "description": "Action columns only (enrichments, `aiPrompt`, `formula`): run the column by itself on the rows inserted into the table from then on; rows already in the table wait for a run. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
               }
             }
           },
@@ -11084,6 +11115,10 @@
           },
           "config": {
             "$ref": "#/components/schemas/TableColumnConfigInput"
+          },
+          "autoRun": {
+            "type": "boolean",
+            "description": "Action columns only: `true` switches auto run on and clears `autoRunPause`, `false` switches it off. Only rows inserted from then on run by themselves. On a data or output column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
           }
         }
       },
@@ -11164,6 +11199,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "autoRunId": {
+            "type": "string",
+            "description": "Present only when the table has auto run columns and an inserted row holds a value: the id of the run the inserted rows started (`etn_` followed by 17 characters). Follow it with [Get Table Run](/api-reference/endpoints/tables/get-table-run)."
           }
         }
       },
@@ -11657,7 +11696,7 @@
           },
           "trigger": {
             "type": "string",
-            "description": "How the run was started: `column`, `row` and `all` from the API, `cell` from the app, `auto` for the cells a run triggers downstream",
+            "description": "How the run was started: `column`, `row` and `all` from the API, `cell` from the app, `auto` by inserted rows, on the table's auto run columns",
             "enum": [
               "cell",
               "row",
@@ -12206,7 +12245,7 @@
       },
       "post": {
         "summary": "Create Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nCreates a table with the default columns of its entity type, then appends `columns` in order. A column's `sources` may name a default column or a column listed before it. When a column is refused, no table is created.\n\nA team holds at most 200 tables, a table at most 175 columns and 100,000 rows.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nCreates a table with the default columns of its entity type, then appends `columns` in order. A column's `sources` may name a default column or a column listed before it. When a column is refused, no table is created. An action column sent with `autoRun: true` runs by itself on the rows inserted into the table ([Add Table Rows](/api-reference/endpoints/tables/add-table-rows)).\n\nA team holds at most 200 tables, a table at most 175 columns and 100,000 rows.",
         "operationId": "createTable",
         "tags": [
           "Tables"
@@ -12232,7 +12271,8 @@
                     },
                     "visibleOutputs": [
                       "email"
-                    ]
+                    ],
+                    "autoRun": true
                   }
                 ]
               }
@@ -12322,7 +12362,8 @@
                         "stats": {
                           "filled": 0,
                           "byStatus": {}
-                        }
+                        },
+                        "autoRun": true
                       }
                     ]
                   }
@@ -12331,7 +12372,7 @@
             }
           },
           "400": {
-            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select`, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED` (a `lemlistData` column, added from the app only), `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`.",
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select` or `autoRun` on a data column, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED` (a `lemlistData` column, added from the app only), `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12407,7 +12448,7 @@
       ],
       "get": {
         "summary": "Get Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads a table with its columns in display order, their config and their stats. Action columns list their output columns under `outputs`.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads a table with its columns in display order, their config and their stats. Action columns list their output columns under `outputs`, and carry `autoRun` (plus `autoRunPause` once auto run was switched off for failing).",
         "operationId": "getTable",
         "tags": [
           "Tables"
@@ -12498,7 +12539,8 @@
                             "done": 1,
                             "failed": 1
                           }
-                        }
+                        },
+                        "autoRun": true
                       }
                     ]
                   }
@@ -12610,7 +12652,7 @@
       ],
       "post": {
         "summary": "Add Table Columns",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nAppends columns to a table in one write, in order. A column's `sources` may name a column of the table or one listed before it, by id or name, but not an output column. Answers the whole table.\n\nAdding a column runs nothing: start a run with [Run Table](/api-reference/endpoints/tables/run-table).",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nAppends columns to a table in one write, in order. A column's `sources` may name a column of the table or one listed before it, by id or name, but not an output column. Answers the whole table.\n\nAdding a column runs nothing, even with `autoRun: true`: an auto run column runs only on the rows inserted afterwards. To run it on the rows already in the table, start a run with [Run Table](/api-reference/endpoints/tables/run-table).",
         "operationId": "addTableColumns",
         "tags": [
           "Tables"
@@ -12743,7 +12785,8 @@
                             "done": 1,
                             "failed": 1
                           }
-                        }
+                        },
+                        "autoRun": true
                       }
                     ]
                   }
@@ -12752,7 +12795,7 @@
             }
           },
           "400": {
-            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select`, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED` (a `lemlistData` column, added from the app only), `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`.",
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select` or `autoRun` on a data column, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED` (a `lemlistData` column, added from the app only), `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12840,7 +12883,7 @@
       ],
       "patch": {
         "summary": "Update Table Column",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRenames a column or changes its config. An AI column's prompt fields are merged over its current settings, and `sources` over its current sources: only the roles sent change. An output column can be renamed only. Answers the whole table.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRenames a column, changes its config or switches its auto run. An AI column's prompt fields are merged over its current settings, and `sources` over its current sources: only the roles sent change. An output column can be renamed only. `autoRun` fits an action column only: `true` switches auto run on and clears `autoRunPause`, `false` switches it off; it applies to the rows inserted afterwards. Answers the whole table.",
         "operationId": "updateTableColumn",
         "tags": [
           "Tables"
@@ -12949,7 +12992,8 @@
                             "done": 1,
                             "failed": 1
                           }
-                        }
+                        },
+                        "autoRun": true
                       }
                     ]
                   }
@@ -12958,7 +13002,7 @@
             }
           },
           "400": {
-            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select`, any config field on a `lemlistData` column, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`. `ENRICHMENT_TABLE_COLUMN_IS_OUTPUT` when the config of an output column is changed.",
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select` or `autoRun` on a data or output column, any config field on a `lemlistData` column, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE`, `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID`, `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`. `ENRICHMENT_TABLE_COLUMN_IS_OUTPUT` when the config of an output column is changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13331,7 +13375,7 @@
       },
       "post": {
         "summary": "Add Table Rows",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nInserts 1 to 1,000 rows, each an object of values keyed by column name or id; a name shared by several columns is refused, use the id. Values are checked against their column type; keys matching no column are dropped and listed in `droppedFields`. A top-level `externalId` skips a row the table already holds.\n\nAt most 150 calls per minute per team; a table holds at most 100,000 rows.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nInserts 1 to 1,000 rows, each an object of values keyed by column name or id; a name shared by several columns is refused, use the id. Values are checked against their column type; keys matching no column are dropped and listed in `droppedFields`. A top-level `externalId` skips a row the table already holds.\n\nThe inserted rows holding a value start the table's auto run columns (`autoRun: true`) on them, billed to the API key's user: the call answers `autoRunId`, to follow with [Get Table Run](/api-reference/endpoints/tables/get-table-run). The run targets the auto run columns at insert time: a column switched off afterwards starts no new cell, one switched on afterwards does not join. A cell whose input column is empty ends `skipped` (`missing_input`), and so does an AI cell whose prompt variables are all empty. When the run ends, a column with at least 20 executed cells, more than half of them failed for a technical reason (`provider_error`, `dispatch_failed`), is switched off and gets `autoRunPause`.\n\nAt most 150 calls per minute per team; a table holds at most 100,000 rows.",
         "operationId": "addTableRows",
         "tags": [
           "Tables"
@@ -13389,7 +13433,8 @@
                     ],
                     "droppedFields": [
                       "Phone"
-                    ]
+                    ],
+                    "autoRunId": "etn_A1b2C3d4E5f6G7h8m"
                   }
                 }
               }
@@ -13669,7 +13714,7 @@
       ],
       "get": {
         "summary": "Get Table Run",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a run: its status and its cells by status. Poll it every few seconds until `status` is `done` or `failed`, then read the rows with [Get Table Rows](/api-reference/endpoints/tables/get-table-rows): failed cells show in `states` with their reason. A lost launch is retried automatically; after 3 tries the run ends `failed` with `error.code` (`ENRICHMENT_TABLE_RUN_LAUNCH_FAILED`), and cells already queued still run.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a run: its status and its cells by status. Poll it every few seconds until `status` is `done` or `failed`, then read the rows with [Get Table Rows](/api-reference/endpoints/tables/get-table-rows): failed cells show in `states` with their reason. A run started by inserted rows (`trigger: auto`) is read the same way, with the `autoRunId` of [Add Table Rows](/api-reference/endpoints/tables/add-table-rows). A lost launch is retried automatically; after 3 tries the run ends `failed` with `error.code` (`ENRICHMENT_TABLE_RUN_LAUNCH_FAILED`), and cells already queued still run.",
         "operationId": "getTableRun",
         "tags": [
           "Tables"
