@@ -1,0 +1,33 @@
+---
+openapi: post /duplicates/merge
+description: Previews, then merges, the duplicate groups of one record type and one reason.
+---
+
+A merge takes two calls, so nothing is deleted before someone has seen what it takes.
+
+1. **Preview.** Send the selection and the survivor rule without `confirmed`. Nothing is written. The answer gives the groups the merge would take (`groups`), the records it would delete (`recordsToDelete`) and its first 3 groups.
+2. **Merge.** Send the same body with `confirmed: true` and `expectedCount` set to the preview's `groups`. The merge is queued (`202`) and its `batchId` returned. The groups then merge one at a time in the background: follow them with [Get Duplicate Merge Status](/api-reference/endpoints/duplicates/get-duplicate-merge-status).
+
+If the selection changed between the two calls (a group merged or dismissed meanwhile, a new one detected), the merge is refused with `409` and the code `DUPLICATE_CLUSTERS_BULK_MERGE_COUNT_CHANGED`: preview again.
+
+## Choosing the groups
+
+One call acts on one record type (`entityType`) and one reason (`reason`), both required. `source` and `query` narrow the groups as in [List Duplicate Groups](/api-reference/endpoints/duplicates/list-duplicate-groups). Then `clusterIds` keeps only the groups named, and `excludedClusterIds` keeps every group but those named.
+
+## Choosing the survivor
+
+`strategy` is required and has no default: it decides which record of each group is kept.
+
+- `synced_with_crm`: the record linked to your connected CRM. Refused without a connected CRM.
+- `most_recent_engagement`: the record contacted last.
+- `most_recently_updated`, `most_recently_created`, `oldest_created`: by date.
+
+Each group merges as [Merge Contacts](/api-reference/endpoints/contacts/merge-contacts) or [Merge Companies](/api-reference/endpoints/companies/merge-companies) does: the survivor keeps its id and its values, takes the **empty** fields of the other records and everything attached to them, and the other records are deleted. lemlist merges or deletes nothing in your CRM: the deleted records' CRM objects stay there, unlinked.
+
+<Warning>
+There is no undo. Once merged, only the survivor of each group remains. Merging needs the right to delete contacts, or companies.
+</Warning>
+
+<Warning>
+This endpoint is in closed beta. It answers `403` with the code `BETA_NOT_ENABLED` unless the duplicates beta is enabled for your team.
+</Warning>
