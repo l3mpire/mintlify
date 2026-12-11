@@ -1,0 +1,12 @@
+---
+openapi: get /deals/{dealId}/contacts
+description: Retrieves the contacts of one deal in the CRM's order, with their role on the deal when the CRM gives one.
+---
+
+<Note>
+    Available only to teams with Deals enabled. Other teams get `403 BETA_NOT_ENABLED`.
+</Note>
+
+A contact lemlist already holds carries a `contact` object with its lemlist id (`ctc_xxx`). A contact lemlist doesn't hold has only its CRM id, with `crmName` and `crmEmail` when the CRM gives them.
+
+All the deal's contacts come in one response, 100 at most: the endpoint is not paginated.
