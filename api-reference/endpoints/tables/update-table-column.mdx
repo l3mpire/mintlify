@@ -1,6 +1,6 @@
 ---
 openapi: patch /v2/tables/{tableId}/columns/{column}
-description: Renames a column of a table, changes its config or switches its auto run.
+description: Renames a column of a table, changes its config, its run condition or switches its auto run.
 ---
 
 <Note>
@@ -12,4 +12,6 @@ description: Renames a column of a table, changes its config or switches its aut
 
 `autoRun` fits an action column only (`400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: ["autoRun"]` on a data or output column). `true` switches auto run on and clears `autoRunPause`; `false` switches it off. Either way it applies to the rows inserted afterwards: rows already in the table wait for [Run Table](/api-reference/endpoints/tables/run-table).
 
-A `lemlistData` column (Pull lemlist data, added from the app) takes no config field: only its name and `autoRun` change; a config field answers `400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`.
+`condition` fits an action column only, like `autoRun`: the column then runs only on the rows that make it true ([Run condition](/api-reference/endpoints/tables/run-table#run-condition)). `null` or `""` removes it.
+
+A `lemlistData` column (Pull lemlist data, added from the app) takes no config field: only its name, `autoRun` and `condition` change; a config field answers `400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`.
