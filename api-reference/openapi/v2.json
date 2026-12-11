@@ -17,6 +17,10 @@
   ],
   "tags": [
     {
+      "name": "Deals",
+      "description": "Read the deals lemlist mirrors from the CRM connected to your team, with their pipelines, stages and contacts. Available only to teams with Deals enabled. Read only: lemlist mirrors the deals of the lists of deals your team imported from its CRM (HubSpot, Pipedrive, Salesforce or Attio), and keeps a deal once it leaves those lists. lemlist never writes a deal: to change one, edit it in the CRM."
+    },
+    {
       "name": "Enrichment Providers",
       "description": "The data providers lemlist can call to find an email or a phone.\n\nInternal providers are paid with lemlist credits and always available. External providers run on your own account: connect one by saving its API key, and it becomes available to your waterfalls. `GET /enrichments/providers` is the catalog of provider ids accepted by the waterfall endpoints."
     },
@@ -37,6 +41,285 @@
       }
     },
     "schemas": {
+      "Deal": {
+        "type": "object",
+        "description": "A deal mirrored from the CRM connected to your team, read only. Read only: lemlist mirrors the deals of the lists of deals your team imported from its CRM (HubSpot, Pipedrive, Salesforce or Attio), and keeps a deal once it leaves those lists. lemlist never writes a deal: to change one, edit it in the CRM.",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "Unique lemlist deal identifier (`dea_xxx`)."
+          },
+          "crm": {
+            "type": "string",
+            "enum": [
+              "hubspot",
+              "pipedrive",
+              "salesforce",
+              "attio"
+            ],
+            "description": "The CRM the deal is mirrored from."
+          },
+          "crmId": {
+            "type": "string",
+            "description": "The deal's id in the CRM (HubSpot deal id, Pipedrive deal id, Salesforce Opportunity id, Attio record id)."
+          },
+          "name": {
+            "type": "string",
+            "description": "The deal's name in the CRM."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "won",
+              "lost"
+            ],
+            "description": "Read from the deal's stage in the CRM."
+          },
+          "amount": {
+            "type": "number",
+            "description": "The deal's amount, in its own `currency`. Amounts are never converted: do not add up amounts of different currencies."
+          },
+          "currency": {
+            "type": "string",
+            "description": "The deal's currency code, e.g. `USD`."
+          },
+          "closeDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The deal's close date in the CRM."
+          },
+          "pipeline": {
+            "type": "object",
+            "description": "The deal's pipeline. `label` is absent when the pipeline is not mirrored (deleted in the CRM, for instance): only its id is known.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The pipeline's id in the CRM."
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "stage": {
+            "type": "object",
+            "description": "The deal's stage. `label` and `isClosed` are absent when the stage is not mirrored: only its id is known.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The stage's id in the CRM."
+              },
+              "label": {
+                "type": "string",
+                "description": "Free text, as named in the CRM."
+              },
+              "isClosed": {
+                "type": "boolean",
+                "description": "Whether the stage closes the deal (won or lost)."
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "company": {
+            "type": "object",
+            "description": "The deal's company. `linked: true` when lemlist holds it, with its lemlist id; `linked: false` when only its CRM name is known.",
+            "properties": {
+              "linked": {
+                "type": "boolean"
+              },
+              "companyId": {
+                "type": "string",
+                "description": "The lemlist company id (`cpn_xxx`), present when `linked` is `true`."
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "linked"
+            ]
+          },
+          "ownerId": {
+            "type": "string",
+            "description": "The lemlist user mapped to the deal's CRM owner in your team's user mapping. Absent when the owner is not mapped."
+          },
+          "crmOwnerId": {
+            "type": "string",
+            "description": "The deal owner's id in the CRM."
+          },
+          "contactCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of contacts on the deal. Read them with `GET /deals/{dealId}/contacts`."
+          },
+          "crmUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update of the deal in the CRM."
+          }
+        },
+        "required": [
+          "_id",
+          "crm",
+          "crmId",
+          "status",
+          "contactCount"
+        ]
+      },
+      "DealDetail": {
+        "description": "One deal with its CRM details and custom fields.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Deal"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "dealType": {
+                "type": "string",
+                "description": "The deal's type in the CRM."
+              },
+              "lostReason": {
+                "type": "string",
+                "description": "Why the deal was lost, as written in the CRM."
+              },
+              "stageEnteredAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the deal entered its current stage."
+              },
+              "crmCreatedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the deal was created in the CRM."
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "The deal custom fields your team mapped, by name, as the CRM gives them: a picklist keeps the CRM's raw value, not its label. Empty when none is mapped."
+              }
+            },
+            "required": [
+              "fields"
+            ]
+          }
+        ]
+      },
+      "DealContact": {
+        "type": "object",
+        "description": "A contact of a deal. `contact` is present when lemlist holds the contact; otherwise `crmName` and `crmEmail` carry what the CRM gives.",
+        "properties": {
+          "crmContactId": {
+            "type": "string",
+            "description": "The contact's id in the CRM."
+          },
+          "role": {
+            "type": "string",
+            "description": "The contact's role on the deal, when the CRM gives one."
+          },
+          "contact": {
+            "type": "object",
+            "description": "The lemlist contact.",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "description": "The lemlist contact id (`ctc_xxx`)."
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "jobTitle": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "_id"
+            ]
+          },
+          "crmName": {
+            "type": "string",
+            "description": "The contact's name in the CRM, when lemlist does not hold the contact."
+          },
+          "crmEmail": {
+            "type": "string",
+            "description": "The contact's email in the CRM, when lemlist does not hold the contact."
+          }
+        },
+        "required": [
+          "crmContactId"
+        ]
+      },
+      "DealPipeline": {
+        "type": "object",
+        "description": "A deal pipeline of the CRM, with its stages in the CRM's order.",
+        "properties": {
+          "crm": {
+            "type": "string",
+            "enum": [
+              "hubspot",
+              "pipedrive",
+              "salesforce",
+              "attio"
+            ],
+            "description": "The CRM the deal is mirrored from."
+          },
+          "id": {
+            "type": "string",
+            "description": "The pipeline's id in the CRM. Filter deals with it through `pipelineIds`."
+          },
+          "label": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer",
+            "description": "Position of the pipeline in the CRM."
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The stage's id in the CRM. Filter deals with it through `stageIds`."
+                },
+                "label": {
+                  "type": "string"
+                },
+                "order": {
+                  "type": "integer"
+                },
+                "isClosed": {
+                  "type": "boolean",
+                  "description": "Whether the stage closes the deal (won or lost)."
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "order",
+                "isClosed"
+              ]
+            }
+          }
+        },
+        "required": [
+          "crm",
+          "id",
+          "label",
+          "order",
+          "stages"
+        ]
+      },
       "SelfRecoveryConfig": {
         "type": "object",
         "description": "Account-level self-recovery configuration. Self-recovery watches the monitored signals and, when authorized, automatically runs recovery actions on degraded mailboxes.",
@@ -36440,6 +36723,660 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/deals": {
+      "get": {
+        "summary": "List Deals",
+        "description": "**Deals must be enabled for your team.** The deals endpoints are available only to teams with Deals enabled; for other teams every call answers `403 BETA_NOT_ENABLED`.\n\nRead only: lemlist mirrors the deals of the lists of deals your team imported from its CRM (HubSpot, Pipedrive, Salesforce or Attio), and keeps a deal once it leaves those lists. lemlist never writes a deal: to change one, edit it in the CRM.\n\nReturns one page of your team's deals, newest CRM update first by default. Filters are AND-ed; a list filter matches any of its values. Deals of a CRM or CRM account your team replaced by connecting another one are not listed; a team without a CRM gets an empty page. Once the CRM is disconnected, the deals stay readable as of their last sync.",
+        "tags": [
+          "Deals"
+        ],
+        "parameters": [
+          {
+            "name": "pipelineIds",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated pipeline ids from the CRM (`id` of `GET /deals/pipelines`). Maximum 100 values.",
+            "example": "default",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "maxItems": 100
+            },
+            "style": "form",
+            "explode": false
+          },
+          {
+            "name": "stageIds",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated stage ids from the CRM (`stages[].id` of `GET /deals/pipelines`). Maximum 100 values.",
+            "example": "qualifiedtobuy,presentationscheduled",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "maxItems": 100
+            },
+            "style": "form",
+            "explode": false
+          },
+          {
+            "name": "statuses",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated statuses: `open`, `won`, `lost`.",
+            "example": "open,won",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "won",
+                  "lost"
+                ]
+              },
+              "maxItems": 3
+            },
+            "style": "form",
+            "explode": false
+          },
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": false,
+            "description": "Only the deals of this lemlist company (`cpn_xxx`).",
+            "example": "cpn_A1B2C3D4E5F6G7H8I",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "in": "query",
+            "required": false,
+            "description": "Only the deals this lemlist contact (`ctc_xxx`) is on.",
+            "example": "ctc_Example1A2B3C4D5E",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "crmIds",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated deal ids from the CRM (HubSpot deal id, Salesforce Opportunity id...). Maximum 100 values.",
+            "example": "12345678901,12345678902",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "maxItems": 100
+            },
+            "style": "form",
+            "explode": false
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Part of the deal name, case- and accent-insensitive, 2 to 100 characters.",
+            "example": "acme",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false,
+            "description": "`crmUpdatedAt` (last update in the CRM, the default) or `closeDate`.",
+            "example": "closeDate",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "crmUpdatedAt",
+                "closeDate"
+              ],
+              "default": "crmUpdatedAt"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "required": false,
+            "description": "`desc` by default. In ascending close date order, deals without a close date come first.",
+            "example": "asc",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "1-based page number, at most 1000.",
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Deals per page, 1 to 100.",
+            "example": 50,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of deals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Deal"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "totalRecords": {
+                              "type": "integer"
+                            },
+                            "totalPages": {
+                              "type": "integer",
+                              "description": "At least 1, at most 1000."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "_id": "dea_A1B2C3D4E5F6G7H8J",
+                      "crm": "hubspot",
+                      "crmId": "12345678901",
+                      "name": "Acme Inc - Annual plan",
+                      "status": "open",
+                      "amount": 12000,
+                      "currency": "USD",
+                      "closeDate": "2026-12-31T00:00:00.000Z",
+                      "pipeline": {
+                        "id": "default",
+                        "label": "Sales Pipeline"
+                      },
+                      "stage": {
+                        "id": "qualifiedtobuy",
+                        "label": "Qualified to buy",
+                        "isClosed": false
+                      },
+                      "company": {
+                        "linked": true,
+                        "companyId": "cpn_A1B2C3D4E5F6G7H8I",
+                        "name": "Acme Inc"
+                      },
+                      "ownerId": "usr_Example9Z8Y7X6W5V",
+                      "crmOwnerId": "123456",
+                      "contactCount": 2,
+                      "crmUpdatedAt": "2026-11-20T09:30:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "pagination": {
+                      "page": 1,
+                      "limit": 50,
+                      "totalRecords": 1,
+                      "totalPages": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query value is invalid (`VALIDATION_ERROR`): unknown status or sort, more than 100 values in a list filter, a `search` shorter than 2 characters once trimmed or longer than 100, a `page` above 1000 or a `limit` above 100.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Validation error",
+                  "code": "VALIDATION_ERROR"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key (plain text), or an API key with no linked user (JSON body carrying `ROUTE_UNAUTHORIZED`).",
+            "content": {
+              "text/plain": {
+                "example": "The authentication you supplied is incorrect"
+              },
+              "application/json": {
+                "example": {
+                  "error": "Route unauthorized",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Deals are not enabled for your team (`BETA_NOT_ENABLED`).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed: this endpoint only accepts GET."
+          },
+          "429": {
+            "description": "Rate limit exceeded: 20 requests per 2 seconds per API key."
+          },
+          "503": {
+            "description": "The read took too long (`DEAL_PAGE_TOO_SLOW`): narrow the filters and retry.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "These deals take too long to read: narrow the filters",
+                  "code": "DEAL_PAGE_TOO_SLOW"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deals/pipelines": {
+      "get": {
+        "summary": "List Deal Pipelines",
+        "description": "**Deals must be enabled for your team.** The deals endpoints are available only to teams with Deals enabled; for other teams every call answers `403 BETA_NOT_ENABLED`.\n\nReturns your team's deal pipelines with their stages, in the CRM's order. A pipeline appears once one of its deals was imported; a Salesforce org has a single pipeline. A team without a CRM gets an empty list. Not paginated.",
+        "tags": [
+          "Deals"
+        ],
+        "responses": {
+          "200": {
+            "description": "The pipelines.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DealPipeline"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "crm": "hubspot",
+                      "id": "default",
+                      "label": "Sales Pipeline",
+                      "order": 0,
+                      "stages": [
+                        {
+                          "id": "qualifiedtobuy",
+                          "label": "Qualified to buy",
+                          "order": 0,
+                          "isClosed": false
+                        },
+                        {
+                          "id": "closedwon",
+                          "label": "Closed won",
+                          "order": 1,
+                          "isClosed": true
+                        },
+                        {
+                          "id": "closedlost",
+                          "label": "Closed lost",
+                          "order": 2,
+                          "isClosed": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key (plain text), or an API key with no linked user (JSON body carrying `ROUTE_UNAUTHORIZED`).",
+            "content": {
+              "text/plain": {
+                "example": "The authentication you supplied is incorrect"
+              },
+              "application/json": {
+                "example": {
+                  "error": "Route unauthorized",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Deals are not enabled for your team (`BETA_NOT_ENABLED`).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed: this endpoint only accepts GET."
+          },
+          "429": {
+            "description": "Rate limit exceeded: 20 requests per 2 seconds per API key."
+          }
+        }
+      }
+    },
+    "/deals/{dealId}": {
+      "get": {
+        "summary": "Get Deal",
+        "description": "**Deals must be enabled for your team.** The deals endpoints are available only to teams with Deals enabled; for other teams every call answers `403 BETA_NOT_ENABLED`.\n\nRetrieves one deal with its CRM details (deal type, lost reason, stage entry date, CRM creation date) and its mapped custom fields. Its contacts are read with `GET /deals/{dealId}/contacts`.",
+        "tags": [
+          "Deals"
+        ],
+        "parameters": [
+          {
+            "name": "dealId",
+            "in": "path",
+            "required": true,
+            "description": "The lemlist deal ID (`dea_xxx`), as `GET /deals` returns it in `_id`.",
+            "example": "dea_A1B2C3D4E5F6G7H8J",
+            "schema": {
+              "type": "string",
+              "pattern": "^dea_[a-zA-Z0-9]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DealDetail"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "_id": "dea_A1B2C3D4E5F6G7H8J",
+                    "crm": "hubspot",
+                    "crmId": "12345678901",
+                    "name": "Acme Inc - Annual plan",
+                    "status": "open",
+                    "amount": 12000,
+                    "currency": "USD",
+                    "closeDate": "2026-12-31T00:00:00.000Z",
+                    "pipeline": {
+                      "id": "default",
+                      "label": "Sales Pipeline"
+                    },
+                    "stage": {
+                      "id": "qualifiedtobuy",
+                      "label": "Qualified to buy",
+                      "isClosed": false
+                    },
+                    "company": {
+                      "linked": true,
+                      "companyId": "cpn_A1B2C3D4E5F6G7H8I",
+                      "name": "Acme Inc"
+                    },
+                    "ownerId": "usr_Example9Z8Y7X6W5V",
+                    "crmOwnerId": "123456",
+                    "contactCount": 2,
+                    "crmUpdatedAt": "2026-11-20T09:30:00.000Z",
+                    "dealType": "newbusiness",
+                    "stageEnteredAt": "2026-11-02T14:00:00.000Z",
+                    "crmCreatedAt": "2026-10-15T08:00:00.000Z",
+                    "fields": {
+                      "Lead source": "Webinar",
+                      "Seats": 25
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The id is not a deal id (`VALIDATION_ERROR`).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Validation error",
+                  "code": "VALIDATION_ERROR"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key (plain text), or an API key with no linked user (JSON body carrying `ROUTE_UNAUTHORIZED`).",
+            "content": {
+              "text/plain": {
+                "example": "The authentication you supplied is incorrect"
+              },
+              "application/json": {
+                "example": {
+                  "error": "Route unauthorized",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Deals are not enabled for your team (`BETA_NOT_ENABLED`).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No deal of your team carries this id (`DEAL_NOT_FOUND`). This also covers a deal of a CRM or CRM account your team replaced by connecting another one.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Deal not found",
+                  "code": "DEAL_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed: this endpoint only accepts GET."
+          },
+          "429": {
+            "description": "Rate limit exceeded: 20 requests per 2 seconds per API key."
+          }
+        }
+      }
+    },
+    "/deals/{dealId}/contacts": {
+      "get": {
+        "summary": "Get Deal Contacts",
+        "description": "**Deals must be enabled for your team.** The deals endpoints are available only to teams with Deals enabled; for other teams every call answers `403 BETA_NOT_ENABLED`.\n\nReturns the contacts of one deal in the CRM's order, with their role on the deal when the CRM gives one. A contact lemlist holds carries `contact`; otherwise only its CRM id, with `crmName` and `crmEmail` when the CRM gives them. All contacts come at once, 100 at most: not paginated.",
+        "tags": [
+          "Deals"
+        ],
+        "parameters": [
+          {
+            "name": "dealId",
+            "in": "path",
+            "required": true,
+            "description": "The lemlist deal ID (`dea_xxx`), as `GET /deals` returns it in `_id`.",
+            "example": "dea_A1B2C3D4E5F6G7H8J",
+            "schema": {
+              "type": "string",
+              "pattern": "^dea_[a-zA-Z0-9]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deal's contacts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/DealContact"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "crmContactId": "101",
+                      "role": "Decision maker",
+                      "contact": {
+                        "_id": "ctc_Example1A2B3C4D5E",
+                        "fullName": "John Doe",
+                        "email": "john@example.com",
+                        "jobTitle": "CEO"
+                      }
+                    },
+                    {
+                      "crmContactId": "102",
+                      "crmName": "Jane Smith",
+                      "crmEmail": "jane@example.com"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The id is not a deal id (`VALIDATION_ERROR`).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Validation error",
+                  "code": "VALIDATION_ERROR"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key (plain text), or an API key with no linked user (JSON body carrying `ROUTE_UNAUTHORIZED`).",
+            "content": {
+              "text/plain": {
+                "example": "The authentication you supplied is incorrect"
+              },
+              "application/json": {
+                "example": {
+                  "error": "Route unauthorized",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Deals are not enabled for your team (`BETA_NOT_ENABLED`).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No deal of your team carries this id (`DEAL_NOT_FOUND`). This also covers a deal of a CRM or CRM account your team replaced by connecting another one.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Deal not found",
+                  "code": "DEAL_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed: this endpoint only accepts GET."
+          },
+          "429": {
+            "description": "Rate limit exceeded: 20 requests per 2 seconds per API key."
           }
         }
       }
