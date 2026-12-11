@@ -1,0 +1,13 @@
+---
+openapi: delete /v2/tables/{tableId}
+description: Deletes a table and all its rows.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+This cannot be undone.
+
+Deleting a company table also deletes its child contact table (`childTableId`). A child contact table cannot be deleted on its own while a contacts column of its company table fills it: the call answers `409` `ENRICHMENT_TABLE_TABLE_LINKED`. Delete the company table, or its contacts columns, instead.

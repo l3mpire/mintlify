@@ -17,6 +17,10 @@
   ],
   "tags": [
     {
+      "name": "Tables",
+      "description": "Spreadsheet-like tables of contacts or companies whose columns find emails and phones, call AI, compute formulas and enrich firmographics, row by row.\n\nBuild a table end to end with the API: create it, add rows and columns, run its action columns, read the rows, then push them to your contacts, companies or a campaign. A column is named by its id or its name.\n\n**Beta**: every endpoint requires the `enrichmentTables` beta on your team (`403 BETA_NOT_ENABLED` otherwise). Runs and pushes are asynchronous: start one, then poll its GET endpoint until it ends. Runs spend credits: estimate first with `dryRun: true`."
+    },
+    {
       "name": "Enrichment Providers",
       "description": "The data providers lemlist can call to find an email or a phone.\n\nInternal providers are paid with lemlist credits and always available. External providers run on your own account: connect one by saving its API key, and it becomes available to your waterfalls. `GET /enrichments/providers` is the catalog of provider ids accepted by the waterfall endpoints."
     },
@@ -10426,6 +10430,2363 @@
             "description": "Whether a `sort` can take this column"
           }
         }
+      },
+      "TableError": {
+        "type": "object",
+        "description": "Error envelope returned by the table endpoints.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable explanation of the failure"
+          },
+          "code": {
+            "type": "string",
+            "description": "Machine-readable error code, stable across releases"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Extra facts for some codes: `path` (the invalid parameter) for `ROUTE_BAD_REQUEST`; `ref` and `columnIds` for `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`; `ref` for `ENRICHMENT_TABLE_COLUMN_NOT_FOUND`; `fields` for `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`; `errors` (`code`, `message`, `start`, `end`) for `ENRICHMENT_TABLE_FORMULA_INVALID`; `cycle` (column ids) for `ENRICHMENT_TABLE_COLUMN_CYCLE`; `columnIds` for `ENRICHMENT_TABLE_COLUMN_REFERENCED`; `names` for `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`; `target` and `entityType` for `ENRICHMENT_TABLE_PUSH_TARGET_MISMATCH`; `droppedFields` for `ENRICHMENT_TABLE_ROWS_PAYLOAD_EMPTY`; `invalidRows` and `droppedFields` for `ENRICHMENT_TABLE_ROWS_NO_VALID_ROW`."
+          }
+        }
+      },
+      "TableEntityType": {
+        "type": "string",
+        "description": "What a row of the table is: a person (`contact`) or a company (`company`).",
+        "enum": [
+          "contact",
+          "company"
+        ]
+      },
+      "TableColumnType": {
+        "type": "string",
+        "description": "Column type. Data types hold values you write (`text`, `number`, `date`, `url`, `email`, `select`, `score`, `rating`, `boolean`); action types compute them when run: `findEmail`, `findPhone`, `verify`, `linkedin`, `firmographics` (enrichments), `aiPrompt` (AI column), `formula`, `roundRobin` (assigns each row, in table order, the next team member or value of a rotation; free), `lemlistData` (Pull lemlist data: fills its output columns from the contacts or companies your team already has in lemlist; free; added from the app only), and on a company table the contacts columns `sourceContacts` (Source contacts) and `suggestContacts` (Search buying committee), which write the contacts they find into the table's child contact table; export types push each row to lemlist when run, free of credits: `pushLemlist` (the row's contact on a contact table, its company on a company table), `pushCampaign` (the row as a lead of a campaign; contact tables only). Export columns always come last and no column may read them.",
+        "enum": [
+          "text",
+          "number",
+          "date",
+          "url",
+          "email",
+          "select",
+          "score",
+          "rating",
+          "boolean",
+          "findEmail",
+          "findPhone",
+          "verify",
+          "linkedin",
+          "firmographics",
+          "aiPrompt",
+          "formula",
+          "sourceContacts",
+          "suggestContacts",
+          "roundRobin",
+          "lemlistData",
+          "pushLemlist",
+          "pushCampaign"
+        ]
+      },
+      "TableColumnRole": {
+        "type": "string",
+        "description": "Which enrichment input a data column feeds. `linkedinUrl`, `linkedinUrlSalesNav` and `companyLinkedinUrl` need a `url` column, `email` an `email` column, the others a `text` column.",
+        "enum": [
+          "firstName",
+          "lastName",
+          "email",
+          "linkedinUrl",
+          "linkedinUrlSalesNav",
+          "companyName",
+          "companyDomain",
+          "companyLinkedinUrl",
+          "jobTitle",
+          "location"
+        ]
+      },
+      "TableOutputType": {
+        "type": "string",
+        "description": "Type of the values a formula returns.",
+        "enum": [
+          "text",
+          "select",
+          "number",
+          "score",
+          "rating",
+          "date",
+          "boolean"
+        ]
+      },
+      "TableCellStatus": {
+        "type": "string",
+        "description": "Status of an action or export cell.",
+        "enum": [
+          "failed",
+          "skipped",
+          "done",
+          "running",
+          "waiting",
+          "queued",
+          "empty"
+        ]
+      },
+      "TableSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "entityType",
+          "rowCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Table id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "entityType": {
+            "$ref": "#/components/schemas/TableEntityType"
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "parentTableId": {
+            "type": "string",
+            "description": "Present on a child contact table only: the id of the company table whose contacts columns fill it"
+          },
+          "childTableId": {
+            "type": "string",
+            "description": "Present on a company table with a child contact table only: the id of the contact table its contacts columns (`sourceContacts`, `suggestContacts`) fill"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TableColumnOutput": {
+        "type": "object",
+        "description": "An output column of an action column. Its values appear in rows under its `name`.",
+        "required": [
+          "id",
+          "name",
+          "key",
+          "visible"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "description": "Output key, as named by `visibleOutputs`"
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Hidden outputs are left out of rows unless asked for"
+          }
+        }
+      },
+      "TableAiOutputConfig": {
+        "type": "object",
+        "nullable": true,
+        "description": "Shape of an AI column answer.",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Answer type",
+            "enum": [
+              "text",
+              "select",
+              "multiSelect",
+              "number",
+              "score",
+              "rating",
+              "date",
+              "boolean",
+              "richText"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "description": "Allowed values of a `select` or `multiSelect` answer",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "value"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "maxValues": {
+            "type": "integer",
+            "description": "`multiSelect` only: how many values one answer may hold"
+          }
+        }
+      },
+      "TableColumnConfig": {
+        "description": "Configuration of a column, by type: a `select` column's `options`; an enrichment's `sources` (column ids by role); an `aiPrompt` column's prompt settings; a `formula`'s `source` (references written `{{Column name}}`), `outputType` and `options`; a contacts column's `sources`, its child contact table and, for `sourceContacts`, its persona and `maxContactsPerCompany`; a `roundRobin` column's `source` with its `members` or `values`; a `pushLemlist` column's `mapping` (column ids), `duplicates` and `listId`; a `pushCampaign` column's `campaignId`, `mapping`, `duplicates`, `deduplicate` and `deduplicateCooldownDays`.",
+        "oneOf": [
+          {
+            "type": "object",
+            "title": "Select",
+            "required": [
+              "options"
+            ],
+            "properties": {
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Enrichment",
+            "required": [
+              "sources"
+            ],
+            "properties": {
+              "sources": {
+                "type": "object",
+                "description": "Input column ids by role",
+                "properties": {
+                  "firstName": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "linkedinUrl": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "linkedinUrlSalesNav": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "companyName": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "companyDomain": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "companyLinkedinUrl": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "jobTitle": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "location": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "AI prompt",
+            "properties": {
+              "prompt": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "output": {
+                "$ref": "#/components/schemas/TableAiOutputConfig"
+              },
+              "enableWebSearch": {
+                "type": "boolean",
+                "nullable": true
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Formula",
+            "required": [
+              "source",
+              "outputType"
+            ],
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "outputType": {
+                "$ref": "#/components/schemas/TableOutputType"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Source contacts",
+            "required": [
+              "sources",
+              "maxContactsPerCompany",
+              "childTableId"
+            ],
+            "properties": {
+              "sources": {
+                "type": "object",
+                "description": "Company identity column ids by role",
+                "properties": {
+                  "companyDomain": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "companyLinkedinUrl": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "additionalProperties": false
+              },
+              "personaId": {
+                "type": "string",
+                "description": "The people persona the column searches with; absent once that persona was deleted, until a new one is set"
+              },
+              "maxContactsPerCompany": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "description": "Most contacts found per company"
+              },
+              "childTableId": {
+                "type": "string",
+                "description": "The child contact table the contacts found land in"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Search buying committee",
+            "required": [
+              "sources",
+              "childTableId"
+            ],
+            "properties": {
+              "sources": {
+                "type": "object",
+                "description": "Company identity column ids by role",
+                "properties": {
+                  "companyDomain": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "companyLinkedinUrl": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "additionalProperties": false
+              },
+              "childTableId": {
+                "type": "string",
+                "description": "The child contact table the contacts found land in"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Round robin (members)",
+            "required": [
+              "source",
+              "members"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "members"
+                ]
+              },
+              "members": {
+                "type": "array",
+                "description": "Team members in rotation order. A member who left the team stays listed as only its `id` and `left: true`, and is skipped by the rotation.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "User id (`usr_…`)"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "Primary email, what the member's cells hold; absent once the member left the team"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Name; absent once the member left the team"
+                    },
+                    "left": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Present once the member left the team"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Round robin (values)",
+            "required": [
+              "source",
+              "values"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "custom"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "description": "Values in rotation order: the cells are a select of them, each shown in its color",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "color"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "color": {
+                      "type": "string",
+                      "enum": [
+                        "neutral",
+                        "blue-info",
+                        "red-critical",
+                        "yellow-warning",
+                        "amber",
+                        "orange",
+                        "green-success",
+                        "teal",
+                        "cyan",
+                        "sky",
+                        "indigo",
+                        "violet",
+                        "purple",
+                        "fuschia",
+                        "pink"
+                      ],
+                      "description": "Tag color of the value, `neutral` being the default grey; on input, a value without a color gets the color of its position in this list without `neutral`, wrapping (stored: a reorder never recolors)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Push to lemlist",
+            "required": [
+              "mapping",
+              "duplicates"
+            ],
+            "properties": {
+              "mapping": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TableExportMapping"
+                }
+              },
+              "duplicates": {
+                "type": "string",
+                "enum": [
+                  "skip",
+                  "fillEmpty",
+                  "overwrite"
+                ]
+              },
+              "listId": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Push to campaign",
+            "required": [
+              "campaignId",
+              "mapping",
+              "duplicates",
+              "deduplicate"
+            ],
+            "properties": {
+              "campaignId": {
+                "type": "string"
+              },
+              "mapping": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TableExportMapping"
+                }
+              },
+              "duplicates": {
+                "type": "string",
+                "enum": [
+                  "skip",
+                  "fillEmpty",
+                  "overwrite"
+                ]
+              },
+              "deduplicate": {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "all",
+                  "activeOnly"
+                ]
+              },
+              "deduplicateCooldownDays": {
+                "type": "integer"
+              }
+            }
+          }
+        ]
+      },
+      "TableColumnStats": {
+        "type": "object",
+        "required": [
+          "filled",
+          "byStatus"
+        ],
+        "properties": {
+          "filled": {
+            "type": "integer",
+            "description": "Cells holding a value"
+          },
+          "byStatus": {
+            "type": "object",
+            "description": "Action cells by status (`TableCellStatus`); a missing status counts 0",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "TableColumn": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Column id (`col_` followed by 17 characters)"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TableColumnType"
+          },
+          "role": {
+            "$ref": "#/components/schemas/TableColumnRole"
+          },
+          "config": {
+            "$ref": "#/components/schemas/TableColumnConfig"
+          },
+          "outputs": {
+            "type": "array",
+            "description": "Output columns of an action column",
+            "items": {
+              "$ref": "#/components/schemas/TableColumnOutput"
+            }
+          },
+          "stats": {
+            "$ref": "#/components/schemas/TableColumnStats"
+          },
+          "hidden": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present only on a column hidden from the team's view; rows leave it out unless asked for"
+          },
+          "autoRun": {
+            "type": "boolean",
+            "description": "Present on an action or export column only: `true` when the column runs by itself on the rows inserted into the table (an export column pushes a row once its other cells are done). A hidden column never runs by itself."
+          },
+          "autoRunPause": {
+            "type": "object",
+            "description": "Present only once auto run was switched off, because the column kept failing, could not run or its target refused it, until it is switched back on",
+            "required": [
+              "reason",
+              "at"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "errors",
+                  "personaMissing",
+                  "prerequisitesMissing",
+                  "targetRefused"
+                ],
+                "description": "`errors`: an auto run ended with at least 20 executed cells in this column, more than half of them failed for a technical reason (`provider_error`, `dispatch_failed`). `personaMissing`: an auto run found this `sourceContacts` column without a persona (deleted since). `prerequisitesMissing`: an auto run found this `suggestContacts` column while your team's AI Context Center is not set up or its buying committee could not be built. `targetRefused`: an export column's campaign, list or mapping refused its push (campaign deleted or full, list deleted, no mapped column left…); fix the column, then switch auto run back on"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When auto run was switched off"
+              }
+            }
+          },
+          "condition": {
+            "type": "string",
+            "description": "Present on an action or export column with a run condition only: the formula a row must make true for the column to run on it, its references shown with column names (`{{Company size}} > 50`)"
+          }
+        }
+      },
+      "Table": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "entityType",
+          "rowCount",
+          "columns"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Table id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "entityType": {
+            "$ref": "#/components/schemas/TableEntityType"
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "parentTableId": {
+            "type": "string",
+            "description": "Present on a child contact table only: the id of the company table whose contacts columns fill it"
+          },
+          "childTableId": {
+            "type": "string",
+            "description": "Present on a company table with a child contact table only: the id of the contact table its contacts columns (`sourceContacts`, `suggestContacts`) fill"
+          },
+          "columns": {
+            "type": "array",
+            "description": "Columns in display order; output columns sit under their action column's `outputs`",
+            "items": {
+              "$ref": "#/components/schemas/TableColumn"
+            }
+          }
+        }
+      },
+      "TablePromptConfigInput": {
+        "type": "object",
+        "description": "AI column settings; on update, the fields sent are merged over the current ones.",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "Prompt; reference a column with `{{Column name}}`"
+          },
+          "model": {
+            "type": "string"
+          },
+          "temperature": {
+            "type": "number"
+          },
+          "max_tokens": {
+            "type": "integer"
+          },
+          "autofill": {
+            "type": "boolean"
+          },
+          "creditSystem": {
+            "type": "string",
+            "description": "Pay with lemlist credits or your own AI provider key",
+            "enum": [
+              "lemlist",
+              "apiKey"
+            ]
+          },
+          "searchRecencyFilter": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year",
+              null
+            ]
+          },
+          "enableWebSearch": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "enableContextCenter": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "enableRecordContext": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "tools": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "type": "object"
+            }
+          },
+          "output": {
+            "$ref": "#/components/schemas/TableAiOutputConfig"
+          }
+        }
+      },
+      "TableColumnConfigInput": {
+        "type": "object",
+        "description": "Configuration fields; each fits some column types only: `options` a `select`, `sources` an enrichment or a contacts column, `prompt` / `promptConfig` an `aiPrompt` (`prompt` wins over `promptConfig.prompt`), `formula` a `formula`, `personaId` / `maxContactsPerCompany` a `sourceContacts` column, `members` or `values` a `roundRobin`, `mapping` and `duplicates` an export column, `listId` a `pushLemlist`, `campaignId`, `deduplicate` and `deduplicateCooldownDays` a `pushCampaign`. A field another type takes answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields`. On update, the export fields sent are merged over the current config.",
+        "properties": {
+          "sources": {
+            "type": "object",
+            "description": "Input columns of an enrichment or a contacts column, by role: each a column id or name. A contacts column reads `companyDomain` and `companyLinkedinUrl`, never the company name. A column created in the same request may be named if listed before. On update, merged over the current sources: only the roles sent change.",
+            "properties": {
+              "firstName": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "lastName": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "linkedinUrl": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "linkedinUrlSalesNav": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "companyName": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "companyDomain": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "companyLinkedinUrl": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "jobTitle": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "location": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            "additionalProperties": false
+          },
+          "options": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            },
+            "description": "Options of a `select` column; on any other type the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"options\"]`"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Prompt of an `aiPrompt` column; reference a column with `{{Column name}}`"
+          },
+          "promptConfig": {
+            "$ref": "#/components/schemas/TablePromptConfigInput"
+          },
+          "formula": {
+            "type": "object",
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "maxLength": 8192,
+                "description": "Formula; reference a column with `{{Column name}}`"
+              },
+              "outputType": {
+                "$ref": "#/components/schemas/TableOutputType"
+              },
+              "options": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "string"
+                },
+                "description": "Options of a `select` output"
+              }
+            }
+          },
+          "personaId": {
+            "type": "string",
+            "description": "`sourceContacts` only, required on add: the id of a people persona of your team (`mode=leads` in [List Personas](/api-reference/endpoints/people-database/list-personas)); the search applies its person filters to each company. Missing, the call answers `400 ENRICHMENT_TABLE_COLUMN_PERSONA_MISSING`; a persona your team does not have, `404 API_PERSONA_NOT_FOUND`; a companies persona, `400 API_PERSONA_MODE_MISMATCH`. On a `suggestContacts` column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"personaId\"]`"
+          },
+          "maxContactsPerCompany": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 10,
+            "description": "`sourceContacts` only: the most contacts found per company. On a `suggestContacts` column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"maxContactsPerCompany\"]`"
+          },
+          "members": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            },
+            "description": "A `roundRobin` column's rotation of team members, in order: each a user id (`usr_…`) or any email of the member, case-insensitive. The cell of each row holds the member's primary email. One that is not a team member answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.members`. Never with `values`; on update, the whole new rotation (a member who left the team may stay: a member read with `left: true` must be sent by id). The next row goes to the member that was next, unless the members kept are reordered: the rotation then restarts from the first one."
+          },
+          "values": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "value"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "color": {
+                      "type": "string",
+                      "enum": [
+                        "neutral",
+                        "blue-info",
+                        "red-critical",
+                        "yellow-warning",
+                        "amber",
+                        "orange",
+                        "green-success",
+                        "teal",
+                        "cyan",
+                        "sky",
+                        "indigo",
+                        "violet",
+                        "purple",
+                        "fuschia",
+                        "pink"
+                      ],
+                      "description": "Tag color of the value, `neutral` being the default grey; on input, a value without a color gets the color of its position in this list without `neutral`, wrapping (stored: a reorder never recolors)"
+                    }
+                  }
+                }
+              ]
+            },
+            "description": "A `roundRobin` column's rotation of free values, in order, each a text or `{ value, color }`: trimmed and deduplicated case-insensitively; the cells are a select of them. A value without a color gets the next palette color by its position, stored. Never with `members`; on update, the whole new rotation (send back the colors read to keep them)."
+          },
+          "mapping": {
+            "type": "array",
+            "maxItems": 175,
+            "description": "Export columns, required on create: which column fills which field, checked as in [Push table rows](/api-reference/endpoints/tables/push-table-rows) (`400 ENRICHMENT_TABLE_CRM_PUSH_MAPPING_INVALID` / `ENRICHMENT_TABLE_CAMPAIGN_PUSH_MAPPING_INVALID`). A column created in the same request may be named if listed before; an export column may not be mapped. On update, replaces the current mapping.",
+            "items": {
+              "$ref": "#/components/schemas/TableExportMapping"
+            }
+          },
+          "duplicates": {
+            "type": "string",
+            "default": "fillEmpty",
+            "description": "Export columns: what to do with a record (or a lead of the campaign) already in lemlist: leave it (`skip`), fill its empty fields only (`fillEmpty`), or overwrite them (`overwrite`)",
+            "enum": [
+              "skip",
+              "fillEmpty",
+              "overwrite"
+            ]
+          },
+          "listId": {
+            "type": "string",
+            "nullable": true,
+            "description": "`pushLemlist`: a static list of the table's entity to add the records to; `null` removes it on update"
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "`pushCampaign`, required on create: the campaign to add leads to"
+          },
+          "deduplicate": {
+            "type": "string",
+            "default": "off",
+            "description": "`pushCampaign`: leads already in your other campaigns: keep them (`off`), skip them (`all`), or skip them while active in another campaign (`activeOnly`)",
+            "enum": [
+              "off",
+              "all",
+              "activeOnly"
+            ]
+          },
+          "deduplicateCooldownDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 180,
+            "description": "`pushCampaign` with `activeOnly`: days after which a lead counts as inactive"
+          }
+        }
+      },
+      "TableColumnInput": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "name",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "type": {
+                "$ref": "#/components/schemas/TableColumnType"
+              },
+              "role": {
+                "$ref": "#/components/schemas/TableColumnRole"
+              },
+              "visibleOutputs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Output keys of an action column to show; the others are created hidden"
+              },
+              "autoRun": {
+                "type": "boolean",
+                "default": false,
+                "description": "Action and export columns only (enrichments, `aiPrompt`, `formula`, `sourceContacts`, `suggestContacts`, `roundRobin`, `pushLemlist`, `pushCampaign`): run the column by itself on the rows inserted into the table from then on; rows already in the table wait for a run. An export column with auto run pushes each new row to lemlist once its other cells are done. Defaults to `true` for a `roundRobin` column, so each new row gets its owner. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
+              },
+              "condition": {
+                "type": "string",
+                "maxLength": 8192,
+                "description": "Action and export columns only (enrichments, `aiPrompt`, `formula`, `roundRobin`, `pushLemlist`, `pushCampaign`): a formula, in the language of formula columns, that a row must make true for the column to run on it, such as `!!{{Email}}`, `{{Company size}} > 50` or `CONTAINS({{Job title}}, \"VP\")`. Empty text, `0`, `null` and `false` are false; any other text is true, the text `\"false\"` included. `==` is case-sensitive, `CONTAINS` is not. On a data column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"condition\"]`; a formula that does not compile or reads the column itself answers `400 ENRICHMENT_TABLE_FORMULA_INVALID` (`details.errors`), one reading an output of the column `400 ENRICHMENT_TABLE_COLUMN_CYCLE`"
+              }
+            }
+          },
+          {
+            "$ref": "#/components/schemas/TableColumnConfigInput"
+          }
+        ]
+      },
+      "TableCreateRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "entityType"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Table name; no braces"
+          },
+          "entityType": {
+            "$ref": "#/components/schemas/TableEntityType"
+          },
+          "columns": {
+            "type": "array",
+            "maxItems": 175,
+            "description": "Columns appended after the default columns of the entity type",
+            "items": {
+              "$ref": "#/components/schemas/TableColumnInput"
+            }
+          }
+        }
+      },
+      "TableAddColumnsRequest": {
+        "type": "object",
+        "required": [
+          "columns"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "maxItems": 175,
+            "items": {
+              "$ref": "#/components/schemas/TableColumnInput"
+            }
+          }
+        }
+      },
+      "TableUpdateColumnRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "New name"
+          },
+          "config": {
+            "$ref": "#/components/schemas/TableColumnConfigInput"
+          },
+          "autoRun": {
+            "type": "boolean",
+            "description": "Action and export columns only: `true` switches auto run on and clears `autoRunPause`, `false` switches it off. Only rows inserted from then on run by themselves. On a data or output column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"autoRun\"]`"
+          },
+          "condition": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 8192,
+            "description": "Action and export columns only: the run condition, a formula a row must make true for the column to run on it (see [Run condition](/api-reference/endpoints/tables/run-table#run-condition)); `null` or `\"\"` removes it. On a data or output column the call answers `400 ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: [\"condition\"]`"
+          }
+        }
+      },
+      "TableAddRowsRequest": {
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "Rows, each an object of values keyed by column name or id. A top-level `externalId` dedupes the row: it is skipped when the table already holds it.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "TableAddRowsResult": {
+        "type": "object",
+        "required": [
+          "inserted",
+          "rowIds",
+          "invalidRows",
+          "duplicateRows",
+          "droppedFields"
+        ],
+        "properties": {
+          "inserted": {
+            "type": "integer"
+          },
+          "rowIds": {
+            "type": "array",
+            "description": "Aligned with the request's rows; `null` for a row not inserted",
+            "items": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "invalidRows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "index",
+                "reason"
+              ],
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "description": "Index in the request's rows"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Why the row was refused",
+                  "enum": [
+                    "invalid_value",
+                    "no_matching_field",
+                    "invalid_external_id"
+                  ]
+                }
+              }
+            }
+          },
+          "duplicateRows": {
+            "type": "array",
+            "description": "Indexes of the rows skipped: their `externalId` is already in the table or repeats earlier in the request",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "droppedFields": {
+            "type": "array",
+            "description": "Keys no column matched, once each",
+            "items": {
+              "type": "string"
+            }
+          },
+          "autoRunId": {
+            "type": "string",
+            "description": "Present only when the table has auto run columns and an inserted row holds a value: the id of the run the inserted rows started (`etn_` followed by 17 characters). Follow it with [Get Table Run](/api-reference/endpoints/tables/get-table-run)."
+          }
+        }
+      },
+      "TableRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "values"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Row id"
+          },
+          "values": {
+            "type": "object",
+            "description": "Non-empty values keyed by column name; two returned columns sharing a name are keyed `name (id)`. A `sourceContacts` or `suggestContacts` value is `{ first: { name, title }, count, summary }`: the best-ranked contact of its last run (`title` when known), how many contacts that run found, and both as one line, such as `Jane Doe — VP Sales +5`. A `done` export cell holds a `TableExportValue`.",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TableExportValue"
+                },
+                {
+                  "description": "The value of any other cell"
+                }
+              ]
+            }
+          },
+          "states": {
+            "type": "object",
+            "description": "Action and export cells that are not `done`, keyed by column name",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "$ref": "#/components/schemas/TableCellStatus"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Why the cell failed or was skipped",
+                  "enum": [
+                    "missing_input",
+                    "upstream_error",
+                    "condition_not_met",
+                    "no_match",
+                    "not_found",
+                    "provider_error",
+                    "cancelled",
+                    "dispatch_failed",
+                    "duplicate",
+                    "rejected"
+                  ]
+                },
+                "error": {
+                  "type": "string",
+                  "description": "Export cells only: why the push skipped or failed the row, the import's reason (e.g. `unsubscribed`, `noValidContactFields`) or an error code (e.g. a campaign deleted). `duplicate`: the record or lead is already in lemlist or the campaign, or duplicates another row; `rejected`: the target refused the row; `missing_input`: no mapped column had a value"
+                }
+              }
+            }
+          },
+          "parentRowIds": {
+            "type": "array",
+            "description": "Child contact table only: the ids of the company table's rows that found this contact",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TableRowsPage": {
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableRow"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "Pass as `after` to read the next page; absent on the last page"
+          }
+        }
+      },
+      "TableFilterCondition": {
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "property",
+          "operator"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "condition"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Any id unique in the filter state"
+          },
+          "property": {
+            "type": "string",
+            "description": "Column id"
+          },
+          "operator": {
+            "type": "string",
+            "description": "Operator; it must fit the column type",
+            "enum": [
+              "contains",
+              "does_not_contain",
+              "is",
+              "is_not",
+              "starts_with",
+              "does_not_start_with",
+              "ends_with",
+              "does_not_end_with",
+              "eq",
+              "neq",
+              "gt",
+              "lt",
+              "gte",
+              "lte",
+              "is_between",
+              "is_before",
+              "is_after",
+              "is_on_or_before",
+              "is_on_or_after",
+              "is_relative",
+              "is_any_of",
+              "is_none_of",
+              "contains_any_of",
+              "contains_all_of",
+              "is_true",
+              "is_false",
+              "is_not_true",
+              "is_not_false",
+              "is_empty",
+              "is_not_empty"
+            ]
+          },
+          "value": {
+            "description": "Operand; omitted for `is_empty`, `is_not_empty` and the boolean operators"
+          }
+        }
+      },
+      "TableFilterGroup": {
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "connector",
+          "children"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "group"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "connector": {
+            "type": "string",
+            "enum": [
+              "and",
+              "or"
+            ]
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableFilterNode"
+            }
+          }
+        }
+      },
+      "TableFilterNode": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TableFilterCondition"
+          },
+          {
+            "$ref": "#/components/schemas/TableFilterGroup"
+          }
+        ]
+      },
+      "TableFilterState": {
+        "type": "object",
+        "description": "Filters on the table's columns, as the table's filter bar writes them. `basicFilters` are AND-ed; `rootConnector` (default `and`) joins the root nodes of `advancedFilters`.",
+        "required": [
+          "basicFilters",
+          "advancedFilters"
+        ],
+        "properties": {
+          "basicFilters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableFilterCondition"
+            }
+          },
+          "advancedFilters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableFilterNode"
+            }
+          },
+          "rootConnector": {
+            "type": "string",
+            "enum": [
+              "and",
+              "or"
+            ]
+          }
+        }
+      },
+      "TableRowsSelection": {
+        "type": "object",
+        "description": "Every row the search, filters and `parentRowId` match (\"select all\"), minus `excludedIds`; read again at action time.",
+        "properties": {
+          "search": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Text any text column contains, blind to case"
+          },
+          "filterState": {
+            "$ref": "#/components/schemas/TableFilterState"
+          },
+          "parentRowId": {
+            "type": "string",
+            "description": "Child contact table only: keeps the contacts this row of its company table found. On any other table the call answers `400 ENRICHMENT_TABLE_ROWS_QUERY_INVALID`"
+          },
+          "excludedIds": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "string"
+            },
+            "description": "Row ids left out"
+          }
+        }
+      },
+      "TableDeleteRowsRequest": {
+        "description": "The rows to remove: `rowIds` or `selection`, exactly one.",
+        "oneOf": [
+          {
+            "type": "object",
+            "title": "Row ids",
+            "required": [
+              "rowIds"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "rowIds": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1000,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Selection",
+            "required": [
+              "selection"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "selection": {
+                "$ref": "#/components/schemas/TableRowsSelection"
+              }
+            }
+          }
+        ]
+      },
+      "TableListResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "tables"
+            ],
+            "properties": {
+              "tables": {
+                "type": "array",
+                "description": "Live tables of your team, most recently updated first",
+                "items": {
+                  "$ref": "#/components/schemas/TableSummary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TableResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Table"
+          }
+        }
+      },
+      "TableDeleteResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "deletedRows"
+            ],
+            "properties": {
+              "deletedRows": {
+                "type": "integer",
+                "description": "Rows removed with the table"
+              }
+            }
+          }
+        }
+      },
+      "TableAddRowsResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TableAddRowsResult"
+          }
+        }
+      },
+      "TableRowsResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TableRowsPage"
+          }
+        }
+      },
+      "TableDeleteRowsResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "deleted"
+            ],
+            "properties": {
+              "deleted": {
+                "type": "integer",
+                "description": "Rows removed"
+              }
+            }
+          }
+        }
+      },
+      "TableRunRequest": {
+        "type": "object",
+        "description": "What to run. `columns` names one action column; without it, every action column runs. `rowIds`, `selection` or `limit` narrow the rows; without them, every row runs. `limit` needs `columns` and no `rowIds`; `rowIds` and `selection` exclude each other.",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Estimate the credits the run can use, without starting it"
+          },
+          "columns": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "description": "The action column to run, by id or name"
+          },
+          "rowIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {
+              "type": "string"
+            },
+            "description": "Rows to run"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Run the first rows of the table only, in table order"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/TableRowsSelection"
+          },
+          "force": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also re-run the `done` cells whose inputs did not change"
+          }
+        }
+      },
+      "TableRunEstimate": {
+        "type": "object",
+        "description": "The most credits the run can use: every targeted row on every targeted paid column.",
+        "required": [
+          "credits",
+          "rows",
+          "columns"
+        ],
+        "properties": {
+          "credits": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "integer",
+            "description": "Rows the run reaches"
+          },
+          "columns": {
+            "type": "array",
+            "description": "Every targeted column, free ones included, in table order",
+            "items": {
+              "type": "object",
+              "required": [
+                "columnId",
+                "name",
+                "unitCredits",
+                "credits"
+              ],
+              "properties": {
+                "columnId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "unitCredits": {
+                  "type": "number",
+                  "description": "Credits per cell"
+                },
+                "credits": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TableRunStatus": {
+        "type": "string",
+        "description": "`launching` while the cells are queued, `running` while they run, `done` once every cell ended, `failed` when the launch failed after 3 tries. A run start always answers `launching`.",
+        "enum": [
+          "launching",
+          "running",
+          "done",
+          "failed"
+        ]
+      },
+      "TableRunStart": {
+        "type": "object",
+        "required": [
+          "runId",
+          "status"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "Poll it with Get Table Run"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TableRunStatus"
+          }
+        }
+      },
+      "TableRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "tableId",
+          "trigger",
+          "status",
+          "total",
+          "counters",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Run id"
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string",
+            "description": "How the run was started: `column`, `row` and `all` from the API, `cell` from the app, `auto` by inserted rows, on the table's auto run columns",
+            "enum": [
+              "cell",
+              "row",
+              "column",
+              "all",
+              "auto"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/TableRunStatus"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Cells of the run; it grows as downstream cells are added"
+          },
+          "counters": {
+            "type": "object",
+            "description": "Cells by status",
+            "required": [
+              "queued",
+              "running",
+              "waiting",
+              "done",
+              "failed",
+              "skipped"
+            ],
+            "properties": {
+              "queued": {
+                "type": "integer"
+              },
+              "running": {
+                "type": "integer"
+              },
+              "waiting": {
+                "type": "integer"
+              },
+              "done": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "skipped": {
+                "type": "integer"
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set once `done` or `failed`"
+          },
+          "error": {
+            "type": "object",
+            "description": "Set once `failed`: the launch was lost and its 3 automatic tries failed; cells already queued still run.",
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "`ENRICHMENT_TABLE_RUN_LAUNCH_FAILED`"
+              }
+            }
+          }
+        }
+      },
+      "TablePushTarget": {
+        "type": "string",
+        "description": "Where rows go: `contacts` (a contact table), `companies` (a company table), or `campaign` (a contact table, as leads).",
+        "enum": [
+          "contacts",
+          "companies",
+          "campaign"
+        ]
+      },
+      "TablePushRequest": {
+        "type": "object",
+        "description": "What to push. Without `rowIds` and `selection`, every row is pushed; never send both. `listId` fits `contacts` and `companies` only; `campaignId`, `deduplicate` and `deduplicateCooldownDays` fit `campaign` only.",
+        "required": [
+          "target",
+          "mapping",
+          "duplicates"
+        ],
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/TablePushTarget"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Count what the push would do, writing nothing"
+          },
+          "rowIds": {
+            "type": "array",
+            "maxItems": 100000,
+            "items": {
+              "type": "string"
+            },
+            "description": "Rows to push"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/TableRowsSelection"
+          },
+          "mapping": {
+            "type": "array",
+            "maxItems": 175,
+            "description": "Which column fills which field; each column and each field once",
+            "items": {
+              "type": "object",
+              "required": [
+                "column",
+                "field"
+              ],
+              "properties": {
+                "column": {
+                  "type": "string",
+                  "description": "Column id or name"
+                },
+                "field": {
+                  "type": "string",
+                  "maxLength": 256,
+                  "description": "A lemlist field of the target (as in a CSV import, e.g. `email`, `firstName`), a custom field name, or on a campaign a campaign variable name. A campaign push maps `email` or `linkedinUrl`."
+                }
+              }
+            }
+          },
+          "duplicates": {
+            "type": "string",
+            "description": "What to do with a record (or a lead of the campaign) already in lemlist: leave it (`skip`), fill its empty fields only (`fillEmpty`), or overwrite them (`overwrite`)",
+            "enum": [
+              "skip",
+              "fillEmpty",
+              "overwrite"
+            ]
+          },
+          "listId": {
+            "type": "string",
+            "description": "`contacts` / `companies`: a static list of that entity to add the records to"
+          },
+          "campaignId": {
+            "type": "string",
+            "description": "`campaign`: required, the campaign to add leads to"
+          },
+          "deduplicate": {
+            "type": "string",
+            "description": "`campaign`: required, leads already in your other campaigns: keep them (`off`), skip them (`all`), or skip them while active in another campaign (`activeOnly`)",
+            "enum": [
+              "off",
+              "all",
+              "activeOnly"
+            ]
+          },
+          "deduplicateCooldownDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 180,
+            "description": "`campaign` with `activeOnly`: days after which a lead counts as inactive"
+          }
+        }
+      },
+      "TablePush": {
+        "type": "object",
+        "required": [
+          "id",
+          "tableId",
+          "target",
+          "dryRun",
+          "status",
+          "counters",
+          "pages",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Push id"
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/TablePushTarget"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "description": "`running` while pages are pushed; `failed` keeps what the pages before the error pushed",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "counters": {
+            "type": "object",
+            "description": "Sum of the pages pushed so far; every row read counts once in `created`, `updated`, `unchanged` or `skipped`.",
+            "required": [
+              "rowCount",
+              "created",
+              "updated",
+              "unchanged",
+              "skipped",
+              "addedToList",
+              "byReason"
+            ],
+            "properties": {
+              "rowCount": {
+                "type": "integer"
+              },
+              "created": {
+                "type": "integer"
+              },
+              "updated": {
+                "type": "integer",
+                "description": "On a dry run, every matched record"
+              },
+              "unchanged": {
+                "type": "integer",
+                "description": "Always 0 on a dry run"
+              },
+              "skipped": {
+                "type": "integer"
+              },
+              "addedToList": {
+                "type": "integer",
+                "description": "Records added to `listId`; 0 on a dry run or without a list"
+              },
+              "byReason": {
+                "type": "object",
+                "description": "Skipped rows by reason",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              },
+              "leadsLeft": {
+                "type": "integer",
+                "description": "Campaign dry run only: leads the campaign can still take; absent when the campaign is uncapped"
+              }
+            }
+          },
+          "pages": {
+            "type": "integer",
+            "description": "Pages pushed so far"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set once `done` or `failed`"
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "code"
+            ],
+            "description": "Set once `failed`. `code` is `ENRICHMENT_TABLE_PUSH_STALLED` when the push's process died and 3 automatic resumes failed; the rows already pushed stay.",
+            "properties": {
+              "code": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "TableRunEstimateResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TableRunEstimate"
+          }
+        }
+      },
+      "TableRunStartResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TableRunStart"
+          }
+        }
+      },
+      "TableRunResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TableRun"
+          }
+        }
+      },
+      "TablePushResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TablePush"
+          }
+        }
+      },
+      "TableExportMapping": {
+        "type": "object",
+        "required": [
+          "column",
+          "field"
+        ],
+        "properties": {
+          "column": {
+            "type": "string",
+            "description": "Column id or name on input; column id on output"
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "A lemlist field of the target (as in a CSV import, e.g. `email`, `firstName`), a custom field name, or on a campaign a campaign variable name. A `pushCampaign` column maps `email` or `linkedinUrl`."
+          }
+        }
+      },
+      "TableExportValue": {
+        "description": "Value of a `done` export cell: what its push did to the row's record. `pushLemlist`: the contact or company `created`, `updated` or `unchanged`, and its id. `pushCampaign`: the lead `addedToCampaign`, `updated` or `unchanged`, its id and its contact's.",
+        "oneOf": [
+          {
+            "type": "object",
+            "title": "Contact or company",
+            "required": [
+              "entity",
+              "outcome",
+              "recordId"
+            ],
+            "properties": {
+              "entity": {
+                "type": "string",
+                "enum": [
+                  "contact",
+                  "company"
+                ]
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "created",
+                  "updated",
+                  "unchanged"
+                ]
+              },
+              "recordId": {
+                "type": "string",
+                "description": "Contact or company id"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Lead",
+            "required": [
+              "entity",
+              "outcome",
+              "campaignId",
+              "leadId"
+            ],
+            "properties": {
+              "entity": {
+                "type": "string",
+                "enum": [
+                  "lead"
+                ]
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "addedToCampaign",
+                  "updated",
+                  "unchanged"
+                ]
+              },
+              "campaignId": {
+                "type": "string"
+              },
+              "leadId": {
+                "type": "string"
+              },
+              "contactId": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "TableSignalType": {
+        "type": "string",
+        "description": "Signal type of a signal agent",
+        "enum": [
+          "companyIsHiring",
+          "companyRaisedFunds",
+          "forecastedIpo",
+          "forecastedAcquisition",
+          "forecastedFunding",
+          "jobChange",
+          "newHire",
+          "companyEmployeeVisitedMyWebsite",
+          "customSignals",
+          "competitorConnections",
+          "competitorReactions",
+          "warmIntros",
+          "technologyChange",
+          "linkedinPeopleProfile",
+          "linkedinCompanyProfile",
+          "mergersAcquisitions",
+          "promotion",
+          "linkedinKeywords",
+          "externalSignalContact",
+          "externalSignalCompany",
+          "buyingIntent",
+          "recruitmentCampaign",
+          "republishedJobOffers",
+          "newProductLaunch",
+          "companyAward",
+          "newPartnership",
+          "newOffice",
+          "closingOffice",
+          "costCutting",
+          "outagesAndSecurityBreaches",
+          "lawsuitsAndLegalIssues",
+          "githubStargazer",
+          "companyRunningAds",
+          "linkedinProfileViews",
+          "personBuyingIntent",
+          "marketExpansion"
+        ]
+      },
+      "TableSignalSourceFieldColumn": {
+        "type": "object",
+        "description": "A signal field and the column its values go to",
+        "required": [
+          "key",
+          "columnId"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Field key, as `fields` lists it",
+            "example": "signalJobChangeDate"
+          },
+          "columnId": {
+            "type": "string",
+            "description": "Id of the column (`col_` followed by 17 characters); a column name is not accepted",
+            "example": "col_A1b2C3d4E5f6G7h08"
+          }
+        }
+      },
+      "TableSignalSourceField": {
+        "type": "object",
+        "description": "A signal field a mapping may send to a column",
+        "required": [
+          "key",
+          "label",
+          "columnType"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Field key, to use in `fieldColumns`"
+          },
+          "label": {
+            "type": "string",
+            "description": "Field name, in English"
+          },
+          "columnType": {
+            "type": "string",
+            "description": "Type of the column that fits the field's values",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "boolean",
+              "url",
+              "select"
+            ]
+          }
+        }
+      },
+      "TableSignalSourceWatchList": {
+        "type": "object",
+        "description": "A signal agent of your team",
+        "required": [
+          "watchListId",
+          "name",
+          "type",
+          "entity",
+          "status",
+          "eligible"
+        ],
+        "properties": {
+          "watchListId": {
+            "type": "string",
+            "description": "Signal agent id"
+          },
+          "name": {
+            "type": "string",
+            "description": "Signal agent name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TableSignalType"
+          },
+          "entity": {
+            "type": "string",
+            "description": "What the agent's signals are about: a person (`contact`) or a company (`company`)",
+            "enum": [
+              "contact",
+              "company"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "`paused` when the agent is not active",
+            "enum": [
+              "active",
+              "paused"
+            ]
+          },
+          "eligible": {
+            "type": "boolean",
+            "description": "Whether the agent's signals can become rows of this table; `disabledReason` says why not"
+          },
+          "disabledReason": {
+            "type": "string",
+            "description": "Present when `eligible` is false. `entityMismatch`: the table is a contact table and the agent's company signals carry no contact.",
+            "enum": [
+              "entityMismatch"
+            ]
+          }
+        }
+      },
+      "TableSignalSourceLinkedWatchList": {
+        "type": "object",
+        "description": "A signal agent linked to the table. A deleted agent has no `name` nor `type` left.",
+        "required": [
+          "watchListId",
+          "status",
+          "linkedBy",
+          "linkedAt"
+        ],
+        "properties": {
+          "watchListId": {
+            "type": "string",
+            "description": "Signal agent id"
+          },
+          "name": {
+            "type": "string",
+            "description": "Signal agent name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TableSignalType"
+          },
+          "status": {
+            "type": "string",
+            "description": "`paused` when the agent is not active, `deleted` once it is gone; the next update drops a deleted agent",
+            "enum": [
+              "active",
+              "paused",
+              "deleted"
+            ]
+          },
+          "linkedBy": {
+            "type": "string",
+            "description": "Id of the user who linked the agent; the auto run of its rows bills this user while in the team"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the agent was linked"
+          }
+        }
+      },
+      "TableSignalSources": {
+        "type": "object",
+        "description": "A table's link to signal agents",
+        "required": [
+          "tableId",
+          "linkedWatchLists",
+          "watchLists",
+          "fields",
+          "fieldColumns"
+        ],
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "description": "Table id"
+          },
+          "linkedWatchLists": {
+            "type": "array",
+            "description": "The signal agents linked to the table; empty when the table is not linked",
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceLinkedWatchList"
+            }
+          },
+          "watchLists": {
+            "type": "array",
+            "description": "Your team's signal agents, newest first, 1,000 at most, then the linked and requested ones older than those",
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceWatchList"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "description": "The fields of the requested agents' signal types (of the linked agents by default), each once, then the fields every signal has",
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceField"
+            }
+          },
+          "fieldColumns": {
+            "type": "array",
+            "description": "The current mapping of signal fields to columns; empty when the table is not linked",
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceFieldColumn"
+            }
+          }
+        }
+      },
+      "TableSignalSourcesResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TableSignalSources"
+          }
+        }
+      },
+      "TableSignalSourcesUpdateRequest": {
+        "type": "object",
+        "description": "The agents to link and the mapping, replacing the current ones",
+        "required": [
+          "watchListIds",
+          "fieldColumns"
+        ],
+        "properties": {
+          "watchListIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of the signal agents to link"
+          },
+          "fieldColumns": {
+            "type": "array",
+            "maxItems": 175,
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceFieldColumn"
+            },
+            "description": "Signal fields to send to a column, each column once; empty fills the default columns only"
+          },
+          "importExisting": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also insert the existing signals of the agents this call adds, in the background"
+          }
+        }
       }
     },
     "responses": {
@@ -10540,10 +12901,2587 @@
             }
           }
         }
+      },
+      "TableUnauthorized": {
+        "description": "The API key is invalid. A request without an API key answers `400` with `no api key provided`.",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "The authentication you supplied is incorrect"
+          }
+        }
+      },
+      "TableForbidden": {
+        "description": "The `enrichmentTables` beta is not enabled for your team (`BETA_NOT_ENABLED`), or the API key is linked to no user (`ROUTE_UNAUTHORIZED`)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "example": {
+              "error": "Beta not enabled",
+              "code": "BETA_NOT_ENABLED"
+            }
+          }
+        }
+      },
+      "TableNotFound": {
+        "description": "No live table with this id in your team",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "example": {
+              "error": "Table not found",
+              "code": "ENRICHMENT_TABLE_NOT_FOUND"
+            }
+          }
+        }
+      },
+      "TableRateLimited": {
+        "description": "Too many bulk calls for your team; retry in a few seconds",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "example": {
+              "error": "Too many requests",
+              "code": "ENRICHMENT_TABLE_RATE_LIMITED"
+            }
+          }
+        }
+      },
+      "TableInternalError": {
+        "description": "Internal server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "example": {
+              "error": "Internal error",
+              "code": "INTERNAL_ERROR"
+            }
+          }
+        }
+      },
+      "TableSignalSourceForbidden": {
+        "description": "The `enrichmentTables` beta is not enabled for your team (`BETA_NOT_ENABLED`), the API key is linked to no user (`ROUTE_UNAUTHORIZED`), or the API key's user lacks the **Manage signal agents** permission (`ENRICHMENT_TABLE_SIGNAL_SOURCE_PERMISSION_DENIED`)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "example": {
+              "error": "Permission denied",
+              "code": "ENRICHMENT_TABLE_SIGNAL_SOURCE_PERMISSION_DENIED"
+            }
+          }
+        }
+      },
+      "TableSignalSourceChildTable": {
+        "description": "The table is the linked contact table of a company table, filled by its contacts columns (`ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "example": {
+              "error": "Linked contact table",
+              "code": "ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED"
+            }
+          }
+        }
       }
     }
   },
   "paths": {
+    "/v2/tables": {
+      "get": {
+        "summary": "List Tables",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nLists the live tables of your team, most recently updated first, without their columns. Read one with [Get Table](/api-reference/endpoints/tables/get-table).\n\nA company table whose contacts columns (`sourceContacts`, `suggestContacts`) fill a child contact table names it in `childTableId`; the child names its company table in `parentTableId`.",
+        "operationId": "listTables",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableListResponse"
+                },
+                "example": {
+                  "data": {
+                    "tables": [
+                      {
+                        "id": "etb_A1b2C3d4E5f6G7h8i",
+                        "name": "Acme leads",
+                        "entityType": "contact",
+                        "rowCount": 2,
+                        "createdAt": "2026-11-02T09:30:00.000Z",
+                        "updatedAt": "2026-11-28T16:12:00.000Z"
+                      },
+                      {
+                        "id": "etb_A1b2C3d4E5f6G7h8p",
+                        "name": "Acme accounts",
+                        "entityType": "company",
+                        "rowCount": 3,
+                        "childTableId": "etb_A1b2C3d4E5f6G7h8q",
+                        "createdAt": "2026-11-03T10:00:00.000Z",
+                        "updatedAt": "2026-11-27T11:45:00.000Z"
+                      },
+                      {
+                        "id": "etb_A1b2C3d4E5f6G7h8q",
+                        "name": "Acme accounts – Contacts",
+                        "entityType": "contact",
+                        "rowCount": 8,
+                        "parentTableId": "etb_A1b2C3d4E5f6G7h8p",
+                        "createdAt": "2026-11-03T10:05:00.000Z",
+                        "updatedAt": "2026-11-27T11:40:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Table",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nCreates a table with the default columns of its entity type, then appends `columns` in order. A column's `sources` may name a default column or a column listed before it. When a column is refused, no table is created. An action column sent with `autoRun: true` runs by itself on the rows inserted into the table ([Add Table Rows](/api-reference/endpoints/tables/add-table-rows)). An action column sent with a `condition` runs only on the rows that make it true ([Run Table](/api-reference/endpoints/tables/run-table)). A `sourceContacts` or `suggestContacts` column, on a company table, creates its child contact table ([Contacts columns](/api-reference/endpoints/tables/add-table-columns#contacts-columns)).\n\nA team holds at most 200 tables, child contact tables included, a table at most 175 columns and 100,000 rows.",
+        "operationId": "createTable",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableCreateRequest"
+              },
+              "example": {
+                "name": "Acme leads",
+                "entityType": "contact",
+                "columns": [
+                  {
+                    "name": "Find email",
+                    "type": "findEmail",
+                    "sources": {
+                      "firstName": "First name",
+                      "lastName": "Last name",
+                      "companyDomain": "Company domain"
+                    },
+                    "visibleOutputs": [
+                      "email"
+                    ],
+                    "autoRun": true,
+                    "condition": "!!{{Company domain}}"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etb_A1b2C3d4E5f6G7h8i",
+                    "name": "Acme leads",
+                    "entityType": "contact",
+                    "rowCount": 0,
+                    "columns": [
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h01",
+                        "name": "First name",
+                        "type": "text",
+                        "role": "firstName",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h02",
+                        "name": "Last name",
+                        "type": "text",
+                        "role": "lastName",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h03",
+                        "name": "Company domain",
+                        "type": "text",
+                        "role": "companyDomain",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h04",
+                        "name": "LinkedIn URL",
+                        "type": "url",
+                        "role": "linkedinUrl",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h05",
+                        "name": "Find email",
+                        "type": "findEmail",
+                        "config": {
+                          "sources": {
+                            "firstName": "col_A1b2C3d4E5f6G7h01",
+                            "lastName": "col_A1b2C3d4E5f6G7h02",
+                            "companyDomain": "col_A1b2C3d4E5f6G7h03"
+                          }
+                        },
+                        "outputs": [
+                          {
+                            "id": "col_A1b2C3d4E5f6G7h06",
+                            "name": "Email",
+                            "key": "email",
+                            "visible": true
+                          },
+                          {
+                            "id": "col_A1b2C3d4E5f6G7h07",
+                            "name": "Email status",
+                            "key": "emailStatus",
+                            "visible": false
+                          }
+                        ],
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        },
+                        "autoRun": true,
+                        "condition": "!!{{Company domain}}"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select` or `autoRun` or `condition` on a data column, `personaId` or `maxContactsPerCompany` on a `suggestContacts` column, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE` (also a `condition` reading an output of its own column), `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED` (also a contacts column on a contact table, or a `lemlistData` column, added from the app only), `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID` (a formula or `condition` that does not compile, or a `condition` reading its own column; `details.errors`), `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`, `ENRICHMENT_TABLE_COLUMN_PERSONA_MISSING` (a `sourceContacts` column without `personaId`), `API_PERSONA_MODE_MISMATCH` (a `personaId` of a companies persona).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Column \"Find email\" does not take field \"options\"",
+                  "code": "ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID",
+                  "details": {
+                    "fields": [
+                      "options"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "description": "A `sources` reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`), or `personaId` is not a persona of your team (`API_PERSONA_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Column not found",
+                  "code": "ENRICHMENT_TABLE_COLUMN_NOT_FOUND",
+                  "details": {
+                    "ref": "Company domain"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Your team already has 200 tables (`ENRICHMENT_TABLE_TABLES_LIMIT_REACHED`), counting the child contact table a contacts column creates. Over a limit or taken: `ENRICHMENT_TABLE_COLUMN_LIMIT_REACHED`, `ENRICHMENT_TABLE_COLUMN_TYPE_LIMIT_REACHED` (also a second `sourceContacts` or `suggestContacts` column), `ENRICHMENT_TABLE_COLUMN_ROLE_TAKEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Tables limit reached",
+                  "code": "ENRICHMENT_TABLE_TABLES_LIMIT_REACHED"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "get": {
+        "summary": "Get Table",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads a table with its columns in display order, their config and their stats. Action columns list their output columns under `outputs`, and carry `autoRun` (plus `autoRunPause` once auto run was switched off for failing) and their run `condition` when they have one, with column names in its references.\n\nA company table whose contacts columns fill a child contact table carries its id in `childTableId`; the child carries its company table's id in `parentTableId`.",
+        "operationId": "getTable",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etb_A1b2C3d4E5f6G7h8i",
+                    "name": "Acme leads",
+                    "entityType": "contact",
+                    "rowCount": 2,
+                    "columns": [
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h01",
+                        "name": "First name",
+                        "type": "text",
+                        "role": "firstName",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h02",
+                        "name": "Last name",
+                        "type": "text",
+                        "role": "lastName",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h03",
+                        "name": "Company domain",
+                        "type": "text",
+                        "role": "companyDomain",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h04",
+                        "name": "LinkedIn URL",
+                        "type": "url",
+                        "role": "linkedinUrl",
+                        "stats": {
+                          "filled": 1,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h05",
+                        "name": "Find email",
+                        "type": "findEmail",
+                        "config": {
+                          "sources": {
+                            "firstName": "col_A1b2C3d4E5f6G7h01",
+                            "lastName": "col_A1b2C3d4E5f6G7h02",
+                            "companyDomain": "col_A1b2C3d4E5f6G7h03"
+                          }
+                        },
+                        "outputs": [
+                          {
+                            "id": "col_A1b2C3d4E5f6G7h06",
+                            "name": "Email",
+                            "key": "email",
+                            "visible": true
+                          },
+                          {
+                            "id": "col_A1b2C3d4E5f6G7h07",
+                            "name": "Email status",
+                            "key": "emailStatus",
+                            "visible": false
+                          }
+                        ],
+                        "stats": {
+                          "filled": 1,
+                          "byStatus": {
+                            "done": 1,
+                            "failed": 1
+                          }
+                        },
+                        "autoRun": true,
+                        "condition": "!!{{Company domain}}"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Table",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nDeletes a table and all its rows. This cannot be undone.\n\nDeleting a company table also deletes its child contact table (`childTableId`). A child contact table cannot be deleted on its own while a contacts column of its company table fills it: the call answers `409 ENRICHMENT_TABLE_TABLE_LINKED`; delete the company table, or its contacts columns, instead.",
+        "operationId": "deleteTable",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableDeleteResponse"
+                },
+                "example": {
+                  "data": {
+                    "deletedRows": 2
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "409": {
+            "description": "The table is a child contact table that a contacts column of its company table still fills (`ENRICHMENT_TABLE_TABLE_LINKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "This contact table belongs to its company table: delete the company table, or its columns that find contacts, instead.",
+                  "code": "ENRICHMENT_TABLE_TABLE_LINKED"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TableRateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/columns": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "post": {
+        "summary": "Add Table Columns",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nAppends columns to a table in one write, in order. A column's `sources` may name a column of the table or one listed before it, by id or name, but not an output column. Answers the whole table.\n\nAdding a column runs nothing, even with `autoRun: true`: an auto run column runs only on the rows inserted afterwards. To run it on the rows already in the table, start a run with [Run Table](/api-reference/endpoints/tables/run-table).\n\nAn action column sent with a `condition` runs only on the rows that make it true: auto runs and [Run Table](/api-reference/endpoints/tables/run-table) runs, `force` included, skip the other rows.\n\nA `sourceContacts` or `suggestContacts` column, on a company table only and at most one of each per table, finds the contacts of each company row and writes them into the table's child contact table, created by the first of them (`childTableId`): see [Contacts columns](/api-reference/endpoints/tables/add-table-columns#contacts-columns).",
+        "operationId": "addTableColumns",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableAddColumnsRequest"
+              },
+              "example": {
+                "columns": [
+                  {
+                    "name": "Seniority",
+                    "type": "aiPrompt",
+                    "prompt": "What is the seniority of {{First name}} {{Last name}} at {{Company domain}}?",
+                    "promptConfig": {
+                      "output": {
+                        "type": "select",
+                        "values": [
+                          {
+                            "id": "opt_1",
+                            "value": "Junior"
+                          },
+                          {
+                            "id": "opt_2",
+                            "value": "Senior"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Full name",
+                    "type": "formula",
+                    "formula": {
+                      "source": "CONCAT({{First name}}, \" \", {{Last name}})",
+                      "outputType": "text"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etb_A1b2C3d4E5f6G7h8i",
+                    "name": "Acme leads",
+                    "entityType": "contact",
+                    "rowCount": 2,
+                    "columns": [
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h01",
+                        "name": "First name",
+                        "type": "text",
+                        "role": "firstName",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h02",
+                        "name": "Last name",
+                        "type": "text",
+                        "role": "lastName",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h03",
+                        "name": "Company domain",
+                        "type": "text",
+                        "role": "companyDomain",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h04",
+                        "name": "LinkedIn URL",
+                        "type": "url",
+                        "role": "linkedinUrl",
+                        "stats": {
+                          "filled": 1,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h05",
+                        "name": "Find email",
+                        "type": "findEmail",
+                        "config": {
+                          "sources": {
+                            "firstName": "col_A1b2C3d4E5f6G7h01",
+                            "lastName": "col_A1b2C3d4E5f6G7h02",
+                            "companyDomain": "col_A1b2C3d4E5f6G7h03"
+                          }
+                        },
+                        "outputs": [
+                          {
+                            "id": "col_A1b2C3d4E5f6G7h06",
+                            "name": "Email",
+                            "key": "email",
+                            "visible": true
+                          },
+                          {
+                            "id": "col_A1b2C3d4E5f6G7h07",
+                            "name": "Email status",
+                            "key": "emailStatus",
+                            "visible": false
+                          }
+                        ],
+                        "stats": {
+                          "filled": 1,
+                          "byStatus": {
+                            "done": 1,
+                            "failed": 1
+                          }
+                        },
+                        "autoRun": true,
+                        "condition": "!!{{Company domain}}"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select` or `autoRun` or `condition` on a data column, `personaId` or `maxContactsPerCompany` on a `suggestContacts` column, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE` (also a `condition` reading an output of its own column), `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED` (also a contacts column on a contact table, or a `lemlistData` column, added from the app only), `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID` (a formula or `condition` that does not compile, or a `condition` reading its own column; `details.errors`), `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`, `ENRICHMENT_TABLE_COLUMN_PERSONA_MISSING` (a `sourceContacts` column without `personaId`), `API_PERSONA_MODE_MISMATCH` (a `personaId` of a companies persona).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Several columns are named \"Email\"",
+                  "code": "ENRICHMENT_TABLE_COLUMN_AMBIGUOUS",
+                  "details": {
+                    "ref": "Email",
+                    "columnIds": [
+                      "col_A1b2C3d4E5f6G7h06",
+                      "col_A1b2C3d4E5f6G7h99"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`), or `personaId` is not a persona of your team (`API_PERSONA_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Column not found",
+                  "code": "ENRICHMENT_TABLE_COLUMN_NOT_FOUND",
+                  "details": {
+                    "ref": "Find phone"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Over a limit or taken: `ENRICHMENT_TABLE_COLUMN_LIMIT_REACHED`, `ENRICHMENT_TABLE_COLUMN_TYPE_LIMIT_REACHED` (also a second `sourceContacts` or `suggestContacts` column), `ENRICHMENT_TABLE_COLUMN_ROLE_TAKEN`, or the child contact table a contacts column creates does not fit in your team's 200 tables (`ENRICHMENT_TABLE_TABLES_LIMIT_REACHED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Column limit reached",
+                  "code": "ENRICHMENT_TABLE_COLUMN_LIMIT_REACHED"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/columns/{column}": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        },
+        {
+          "name": "column",
+          "in": "path",
+          "required": true,
+          "description": "Column id, or column name (URL-encoded, trimmed, case-insensitive). A name shared by several columns answers `400 ENRICHMENT_TABLE_COLUMN_AMBIGUOUS` with their ids in `details.columnIds`.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "Find email"
+        }
+      ],
+      "patch": {
+        "summary": "Update Table Column",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRenames a column, changes its config, its run condition or switches its auto run. An AI column's prompt fields are merged over its current settings, and `sources` over its current sources: only the roles sent change. An output column can be renamed only. `autoRun` fits an action column only: `true` switches auto run on and clears `autoRunPause`, `false` switches it off; it applies to the rows inserted afterwards. `condition` fits an action column only; `null` or `\"\"` removes it. A `sourceContacts` column also takes `personaId` and `maxContactsPerCompany`; a contacts column keeps its child contact table. Answers the whole table.",
+        "operationId": "updateTableColumn",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableUpdateColumnRequest"
+              },
+              "example": {
+                "name": "Work email",
+                "config": {
+                  "sources": {
+                    "linkedinUrl": "LinkedIn URL"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etb_A1b2C3d4E5f6G7h8i",
+                    "name": "Acme leads",
+                    "entityType": "contact",
+                    "rowCount": 2,
+                    "columns": [
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h01",
+                        "name": "First name",
+                        "type": "text",
+                        "role": "firstName",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h02",
+                        "name": "Last name",
+                        "type": "text",
+                        "role": "lastName",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h03",
+                        "name": "Company domain",
+                        "type": "text",
+                        "role": "companyDomain",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h04",
+                        "name": "LinkedIn URL",
+                        "type": "url",
+                        "role": "linkedinUrl",
+                        "stats": {
+                          "filled": 1,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h05",
+                        "name": "Find email",
+                        "type": "findEmail",
+                        "config": {
+                          "sources": {
+                            "firstName": "col_A1b2C3d4E5f6G7h01",
+                            "lastName": "col_A1b2C3d4E5f6G7h02",
+                            "companyDomain": "col_A1b2C3d4E5f6G7h03"
+                          }
+                        },
+                        "outputs": [
+                          {
+                            "id": "col_A1b2C3d4E5f6G7h06",
+                            "name": "Email",
+                            "key": "email",
+                            "visible": true
+                          },
+                          {
+                            "id": "col_A1b2C3d4E5f6G7h07",
+                            "name": "Email status",
+                            "key": "emailStatus",
+                            "visible": false
+                          }
+                        ],
+                        "stats": {
+                          "filled": 1,
+                          "byStatus": {
+                            "done": 1,
+                            "failed": 1
+                          }
+                        },
+                        "autoRun": true,
+                        "condition": "!!{{Company domain}}"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select` or `autoRun` or `condition` on a data or output column, `personaId` or `maxContactsPerCompany` on a `suggestContacts` column, any config field on a `lemlistData` column, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE` (also a `condition` reading an output of its own column), `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID` (a formula or `condition` that does not compile, or a `condition` reading its own column; `details.errors`), `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`, `API_PERSONA_MODE_MISMATCH` (a `personaId` of a companies persona). `ENRICHMENT_TABLE_COLUMN_IS_OUTPUT` when the config of an output column is changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Several columns are named \"Email\"",
+                  "code": "ENRICHMENT_TABLE_COLUMN_AMBIGUOUS",
+                  "details": {
+                    "ref": "Email",
+                    "columnIds": [
+                      "col_A1b2C3d4E5f6G7h06",
+                      "col_A1b2C3d4E5f6G7h99"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`), or `personaId` is not a persona of your team (`API_PERSONA_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Column not found",
+                  "code": "ENRICHMENT_TABLE_COLUMN_NOT_FOUND",
+                  "details": {
+                    "ref": "Find phone"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Over a limit or taken: `ENRICHMENT_TABLE_COLUMN_LIMIT_REACHED`, `ENRICHMENT_TABLE_COLUMN_TYPE_LIMIT_REACHED`, `ENRICHMENT_TABLE_COLUMN_ROLE_TAKEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Role already taken",
+                  "code": "ENRICHMENT_TABLE_COLUMN_ROLE_TAKEN"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Table Column",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRemoves a column, its output columns and their values. Removing the table's last contacts column (`sourceContacts`, `suggestContacts`) also deletes its child contact table, with its contacts. Answers the whole table.",
+        "operationId": "deleteTableColumn",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etb_A1b2C3d4E5f6G7h8i",
+                    "name": "Acme leads",
+                    "entityType": "contact",
+                    "rowCount": 2,
+                    "columns": [
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h01",
+                        "name": "First name",
+                        "type": "text",
+                        "role": "firstName",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h02",
+                        "name": "Last name",
+                        "type": "text",
+                        "role": "lastName",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h03",
+                        "name": "Company domain",
+                        "type": "text",
+                        "role": "companyDomain",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h04",
+                        "name": "LinkedIn URL",
+                        "type": "url",
+                        "role": "linkedinUrl",
+                        "stats": {
+                          "filled": 1,
+                          "byStatus": {}
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The reference names several columns (`ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`), or it is an output column, removed with its action column only (`ENRICHMENT_TABLE_COLUMN_IS_OUTPUT`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Output columns are removed with their parent column",
+                  "code": "ENRICHMENT_TABLE_COLUMN_IS_OUTPUT"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), or a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Column not found",
+                  "code": "ENRICHMENT_TABLE_COLUMN_NOT_FOUND",
+                  "details": {
+                    "ref": "Find phone"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Other columns read this column or one of its outputs (`ENRICHMENT_TABLE_COLUMN_REFERENCED`, `details.columnIds`), or the table changed meanwhile (`ENRICHMENT_TABLE_CONFLICT`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Column is referenced by other columns",
+                  "code": "ENRICHMENT_TABLE_COLUMN_REFERENCED",
+                  "details": {
+                    "columnIds": [
+                      "col_A1b2C3d4E5f6G7h05"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/rows": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "get": {
+        "summary": "Get Table Rows",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads a page of rows, narrowed by `search`, `filterState` and `parentRowId`, in the `sort` order (the table's order by default). Each row keys its non-empty values by column name; `states` gives the status of its action cells that are not `done`. A contacts column (`sourceContacts`, `suggestContacts`) cannot be sorted or filtered on.\n\nOn a child contact table, each row lists in `parentRowIds` the rows of its company table that found it; `parentRowId` keeps the contacts one of them found.\n\nPage with `after`: pass the `nextCursor` of the previous page, with the same query.",
+        "operationId": "getTableRows",
+        "tags": [
+          "Tables"
+        ],
+        "parameters": [
+          {
+            "name": "columns",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated column ids or names to return. Omitted returns every visible column; an action column comes with its visible output columns.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "First name,Last name,Email"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Text any text column contains, blind to case",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Column id or name to sort by; empty values come last",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "description": "Sort direction",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The `nextCursor` of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filterState",
+            "in": "query",
+            "required": false,
+            "description": "Filters, as a JSON-encoded `TableFilterState`. `property` is a column id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "{\"basicFilters\":[{\"type\":\"condition\",\"id\":\"f1\",\"property\":\"col_A1b2C3d4E5f6G7h06\",\"operator\":\"is_empty\"}],\"advancedFilters\":[]}"
+          },
+          {
+            "name": "parentRowId",
+            "in": "query",
+            "required": false,
+            "description": "Child contact table only: keeps the contacts this row of its company table found (an id of `parentRowIds`). On any other table the call answers `400 ENRICHMENT_TABLE_ROWS_QUERY_INVALID`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "etr_A1b2C3d4E5f6G7h8j"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableRowsResponse"
+                },
+                "example": {
+                  "data": {
+                    "rows": [
+                      {
+                        "id": "etr_A1b2C3d4E5f6G7h8j",
+                        "values": {
+                          "First name": "John",
+                          "Last name": "Doe",
+                          "Company domain": "acme.com",
+                          "Email": "john@acme.com"
+                        }
+                      },
+                      {
+                        "id": "etr_A1b2C3d4E5f6G7h8k",
+                        "values": {
+                          "First name": "Jane",
+                          "Last name": "Smith",
+                          "Company domain": "example.com"
+                        },
+                        "states": {
+                          "Find email": {
+                            "status": "failed",
+                            "reason": "not_found"
+                          }
+                        }
+                      }
+                    ],
+                    "nextCursor": "eyJjcmVhdGVkQXQiOiIyMDI2LTExLTAyIn0"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter is invalid (`ROUTE_BAD_REQUEST`, `ENRICHMENT_TABLE_ROWS_QUERY_INVALID`: unparsable `filterState`, a filter or sort that does not fit the column or names a contacts column, a cursor from another sort, `parentRowId` on a table that is not a child contact table), `after` is not a cursor (`ENRICHMENT_TABLE_CURSOR_INVALID`), or a column reference names several columns (`ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid rows query",
+                  "code": "ENRICHMENT_TABLE_ROWS_QUERY_INVALID"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), or a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Column not found",
+                  "code": "ENRICHMENT_TABLE_COLUMN_NOT_FOUND",
+                  "details": {
+                    "ref": "Find phone"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Add Table Rows",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nInserts 1 to 1,000 rows, each an object of values keyed by column name or id; a name shared by several columns is refused, use the id. Values are checked against their column type; keys matching no column are dropped and listed in `droppedFields`. A top-level `externalId` skips a row the table already holds.\n\nThe inserted rows holding a value start the table's auto run columns (`autoRun: true`) on them, billed to the API key's user: the call answers `autoRunId`, to follow with [Get Table Run](/api-reference/endpoints/tables/get-table-run). The run targets the auto run columns at insert time: a column switched off afterwards starts no new cell, one switched on afterwards does not join. A cell whose input column is empty ends `skipped` (`missing_input`), and so does an AI cell whose prompt variables are all empty. When the run ends, a column with at least 20 executed cells, more than half of them failed for a technical reason (`provider_error`, `dispatch_failed`), is switched off and gets `autoRunPause`.\n\nAt most 150 calls per minute per team; a table holds at most 100,000 rows.",
+        "operationId": "addTableRows",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableAddRowsRequest"
+              },
+              "example": {
+                "rows": [
+                  {
+                    "externalId": "crm-1001",
+                    "First name": "John",
+                    "Last name": "Doe",
+                    "Company domain": "acme.com"
+                  },
+                  {
+                    "externalId": "crm-1002",
+                    "First name": "Jane",
+                    "Last name": "Smith",
+                    "Company domain": "example.com"
+                  },
+                  {
+                    "externalId": "crm-1001",
+                    "First name": "John",
+                    "Phone": "+15550100"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableAddRowsResponse"
+                },
+                "example": {
+                  "data": {
+                    "inserted": 2,
+                    "rowIds": [
+                      "etr_A1b2C3d4E5f6G7h8j",
+                      "etr_A1b2C3d4E5f6G7h8k",
+                      null
+                    ],
+                    "invalidRows": [],
+                    "duplicateRows": [
+                      2
+                    ],
+                    "droppedFields": [
+                      "Phone"
+                    ],
+                    "autoRunId": "etn_A1b2C3d4E5f6G7h8m"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`), a key naming several columns (`ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `details.ref`, `details.columnIds`), no row has a key filling a column (`ENRICHMENT_TABLE_ROWS_PAYLOAD_EMPTY`, `details.droppedFields`), or every row is invalid (`ENRICHMENT_TABLE_ROWS_NO_VALID_ROW`, `details.invalidRows`, `details.droppedFields`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "No valid row",
+                  "code": "ENRICHMENT_TABLE_ROWS_NO_VALID_ROW",
+                  "details": {
+                    "invalidRows": [
+                      {
+                        "index": 0,
+                        "reason": "invalid_value"
+                      }
+                    ],
+                    "droppedFields": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "409": {
+            "description": "The rows do not fit in the table (100,000 rows at most, `ENRICHMENT_TABLE_ROWS_LIMIT_REACHED`), or the table is a child contact table, filled by the contacts columns of its company table only (`ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Rows limit reached",
+                  "code": "ENRICHMENT_TABLE_ROWS_LIMIT_REACHED"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TableRateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Table Rows",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRemoves rows: up to 1,000 by `rowIds`, or every row a `selection` matches. Send exactly one of them. This cannot be undone.",
+        "operationId": "deleteTableRows",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableDeleteRowsRequest"
+              },
+              "example": {
+                "rowIds": [
+                  "etr_A1b2C3d4E5f6G7h8j",
+                  "etr_A1b2C3d4E5f6G7h8k"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableDeleteRowsResponse"
+                },
+                "example": {
+                  "data": {
+                    "deleted": 2
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, both or none of `rowIds` and `selection` (`ROUTE_BAD_REQUEST`), or a selection filter that does not fit the columns (`ENRICHMENT_TABLE_ROWS_QUERY_INVALID`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": ""
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TableRateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/runs": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "post": {
+        "summary": "Run Table",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nRuns the action columns of a table (enrichments, AI, formulas, contacts) on its rows. Runs spend credits: send `dryRun: true` first to get the most credits the run can use, without starting it.\n\nWithout `dryRun`, the run starts in the background and the call answers `202` at once with its `runId`: poll [Get Table Run](/api-reference/endpoints/tables/get-table-run) until `status` is `done` or `failed`, then read the rows. Cells already `done` are skipped unless `force` is set. A run cannot be cancelled.\n\nA column with a run `condition` runs only on the rows that make it true, `force` included: on the other rows, and where the condition errors, its cell ends `skipped` with reason `condition_not_met` and uses no credits. The condition is not evaluated again when the columns it reads change later. Running a single cell from the app ignores it.\n\nA `sourceContacts` column uses no credits: each company row it runs on spends one search of your team's daily People Database search quota; once the quota is spent, its cells wait and are retried later. A `suggestContacts` column costs 1 credit per company row; while your credits or the daily limit of AI buying committee runs refuse it, its cells wait and resume on their own. See [Contacts columns](/api-reference/endpoints/tables/run-table#contacts-columns).\n\nEvery run except one naming a single row counts against the bulk rate limit (10 calls per 10 seconds per team).",
+        "operationId": "runTable",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableRunRequest"
+              },
+              "example": {
+                "columns": [
+                  "Find email"
+                ],
+                "limit": 10,
+                "dryRun": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Estimate (`dryRun: true`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableRunEstimateResponse"
+                },
+                "example": {
+                  "data": {
+                    "credits": 4,
+                    "rows": 2,
+                    "columns": [
+                      {
+                        "columnId": "col_A1b2C3d4E5f6G7h05",
+                        "name": "Find email",
+                        "unitCredits": 2,
+                        "credits": 4
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Run started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableRunStartResponse"
+                },
+                "example": {
+                  "data": {
+                    "runId": "etn_A1b2C3d4E5f6G7h8l",
+                    "status": "launching"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`), columns, rows, `limit` or `selection` that do not fit together, or a data or hidden column (`ENRICHMENT_TABLE_RUN_SCOPE_INVALID`), a run over 1,000,000 cells (`ENRICHMENT_TABLE_RUN_TOO_LARGE`), a selection filter that does not fit the columns (`ENRICHMENT_TABLE_ROWS_QUERY_INVALID`), an ambiguous column name (`ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`), or a `sourceContacts` column to run whose persona was deleted (`ENRICHMENT_TABLE_COLUMN_PERSONA_MISSING`, not checked on `dryRun`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid run scope",
+                  "code": "ENRICHMENT_TABLE_RUN_SCOPE_INVALID"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "description": "No live table with this id (`ENRICHMENT_TABLE_NOT_FOUND`), a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`), or a row is not in the table (`ENRICHMENT_TABLE_ROW_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Row not found",
+                  "code": "ENRICHMENT_TABLE_ROW_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A `suggestContacts` column to run cannot run for your team: its AI Context Center is not set up (`ABS_CONTACT_SOURCING_NO_AI_CONTEXT`) or its buying committee could not be built (`ABS_CONTACT_SOURCING_NO_BUYING_COMMITTEE`). Not checked on `dryRun`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Set up your AI Context Center (add your company URL) before sourcing contacts.",
+                  "code": "ABS_CONTACT_SOURCING_NO_AI_CONTEXT"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TableRateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/runs/{runId}": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        },
+        {
+          "name": "runId",
+          "in": "path",
+          "required": true,
+          "description": "Run id, as returned by Run Table",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etn_A1b2C3d4E5f6G7h8l"
+        }
+      ],
+      "get": {
+        "summary": "Get Table Run",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a run: its status and its cells by status. Poll it every few seconds until `status` is `done` or `failed`, then read the rows with [Get Table Rows](/api-reference/endpoints/tables/get-table-rows): failed cells show in `states` with their reason. A run started by inserted rows (`trigger: auto`) is read the same way, with the `autoRunId` of [Add Table Rows](/api-reference/endpoints/tables/add-table-rows). A lost launch is retried automatically; after 3 tries the run ends `failed` with `error.code` (`ENRICHMENT_TABLE_RUN_LAUNCH_FAILED`), and cells already queued still run.",
+        "operationId": "getTableRun",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableRunResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etn_A1b2C3d4E5f6G7h8l",
+                    "tableId": "etb_A1b2C3d4E5f6G7h8i",
+                    "trigger": "column",
+                    "status": "done",
+                    "total": 2,
+                    "counters": {
+                      "queued": 0,
+                      "running": 0,
+                      "waiting": 0,
+                      "done": 1,
+                      "failed": 1,
+                      "skipped": 0
+                    },
+                    "createdAt": "2026-11-28T16:12:00.000Z",
+                    "endedAt": "2026-11-28T16:13:05.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "description": "No run with this id on this table",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Run not found",
+                  "code": "ENRICHMENT_TABLE_RUN_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/pushes": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "post": {
+        "summary": "Push Table Rows",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nPushes rows to your contacts (a contact table), your companies (a company table), or a campaign as leads (a contact table), mapping each column to a field.\n\nThe push runs in the background: the call answers `202` with the push, `running`. Poll [Get Table Push](/api-reference/endpoints/tables/get-table-push) until `status` is `done` or `failed`. Send `dryRun: true` first to count what the push would create, update and skip, writing nothing.\n\nA push whose process died resumes automatically from its last page; after 3 tries it ends `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`. Rows already pushed stay, and a resumed page's counts may be added twice.\n\nEvery push, dry runs included, counts against the bulk rate limit (10 calls per 10 seconds per team).",
+        "operationId": "pushTableRows",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TablePushRequest"
+              },
+              "example": {
+                "target": "contacts",
+                "mapping": [
+                  {
+                    "column": "First name",
+                    "field": "firstName"
+                  },
+                  {
+                    "column": "Last name",
+                    "field": "lastName"
+                  },
+                  {
+                    "column": "Email",
+                    "field": "email"
+                  }
+                ],
+                "duplicates": "fillEmpty",
+                "dryRun": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Push started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TablePushResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etu_A1b2C3d4E5f6G7h8m",
+                    "tableId": "etb_A1b2C3d4E5f6G7h8i",
+                    "target": "contacts",
+                    "dryRun": false,
+                    "status": "running",
+                    "counters": {
+                      "rowCount": 0,
+                      "created": 0,
+                      "updated": 0,
+                      "unchanged": 0,
+                      "skipped": 0,
+                      "addedToList": 0,
+                      "byReason": {}
+                    },
+                    "pages": 0,
+                    "createdAt": "2026-11-28T16:20:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, or fields of another target (`ROUTE_BAD_REQUEST`); the target does not take the table's entity (`ENRICHMENT_TABLE_PUSH_TARGET_MISMATCH`, `details.target`, `details.entityType`); an invalid mapping (`ENRICHMENT_TABLE_CRM_PUSH_MAPPING_INVALID`, `ENRICHMENT_TABLE_CAMPAIGN_PUSH_MAPPING_INVALID`); a dynamic list or one of another entity (`ENRICHMENT_TABLE_CRM_PUSH_LIST_INVALID`); an ABM campaign (`ENRICHMENT_TABLE_CAMPAIGN_PUSH_CAMPAIGN_INVALID`); or an ambiguous column name (`ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid mapping",
+                  "code": "ENRICHMENT_TABLE_CAMPAIGN_PUSH_MAPPING_INVALID"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "description": "No live table with this id (`ENRICHMENT_TABLE_NOT_FOUND`), a mapped column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`), the list is not your team's (`ENRICHMENT_TABLE_LIST_NOT_FOUND`), or the campaign is unknown, deleted or hidden from the API key's user (`CAMPAIGN_UNKNOWN`, `CAMPAIGN_DELETED`, `CAMPAIGN_HIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Campaign not found",
+                  "code": "CAMPAIGN_UNKNOWN"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TableRateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/pushes/{pushId}": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        },
+        {
+          "name": "pushId",
+          "in": "path",
+          "required": true,
+          "description": "Push id, as returned by Push Table Rows",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etu_A1b2C3d4E5f6G7h8m"
+        }
+      ],
+      "get": {
+        "summary": "Get Table Push",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the progress of a push: its status and the counters of the pages pushed so far. Poll it every few seconds until `status` is `done` or `failed`; a failed push keeps what its earlier pages pushed and gives `error.code`. A push whose process died resumes automatically from its last page; after 3 tries it ends `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`. Rows already pushed stay, and a resumed page's counts may be added twice.",
+        "operationId": "getTablePush",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TablePushResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etu_A1b2C3d4E5f6G7h8m",
+                    "tableId": "etb_A1b2C3d4E5f6G7h8i",
+                    "target": "contacts",
+                    "dryRun": false,
+                    "status": "done",
+                    "counters": {
+                      "rowCount": 2,
+                      "created": 1,
+                      "updated": 1,
+                      "unchanged": 0,
+                      "skipped": 0,
+                      "addedToList": 2,
+                      "byReason": {}
+                    },
+                    "pages": 1,
+                    "createdAt": "2026-11-28T16:20:00.000Z",
+                    "endedAt": "2026-11-28T16:20:04.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "description": "No push with this id on this table",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Push not found",
+                  "code": "ENRICHMENT_TABLE_PUSH_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/duplicate": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the table to duplicate",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "post": {
+        "summary": "Duplicate Table",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nCreates a new table named after the table with ` (copy)` appended, or ` (copy 2)`, ` (copy 3)`… when your team already has a table with that name, with the same columns, their config, auto run and run conditions. Rows are not copied, export columns start with `autoRun: false`, and the copy has no webhook and is linked to no signal agent. When the table's contacts columns fill a linked contact table, that table is copied too; a linked contact table duplicated on its own gives a standalone contact table. No body.\n\nA team holds at most 200 tables, the copied linked table included.",
+        "operationId": "duplicateTable",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etb_J9k8L7m6N5p4Q3r2s",
+                    "name": "Acme leads (copy)",
+                    "entityType": "contact",
+                    "rowCount": 0,
+                    "columns": [
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r01",
+                        "name": "First name",
+                        "type": "text",
+                        "role": "firstName",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r02",
+                        "name": "Last name",
+                        "type": "text",
+                        "role": "lastName",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r03",
+                        "name": "Company domain",
+                        "type": "text",
+                        "role": "companyDomain",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r04",
+                        "name": "LinkedIn URL",
+                        "type": "url",
+                        "role": "linkedinUrl",
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_J9k8L7m6N5p4Q3r05",
+                        "name": "Find email",
+                        "type": "findEmail",
+                        "config": {
+                          "sources": {
+                            "firstName": "col_J9k8L7m6N5p4Q3r01",
+                            "lastName": "col_J9k8L7m6N5p4Q3r02",
+                            "companyDomain": "col_J9k8L7m6N5p4Q3r03"
+                          }
+                        },
+                        "outputs": [
+                          {
+                            "id": "col_J9k8L7m6N5p4Q3r06",
+                            "name": "Email",
+                            "key": "email",
+                            "visible": true
+                          },
+                          {
+                            "id": "col_J9k8L7m6N5p4Q3r07",
+                            "name": "Email status",
+                            "key": "emailStatus",
+                            "visible": false
+                          }
+                        ],
+                        "stats": {
+                          "filled": 0,
+                          "byStatus": {}
+                        },
+                        "autoRun": true,
+                        "condition": "!!{{Company domain}}"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "409": {
+            "description": "The copy would take your team past 200 tables (`ENRICHMENT_TABLE_TABLES_LIMIT_REACHED`); nothing is created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Tables limit reached",
+                  "code": "ENRICHMENT_TABLE_TABLES_LIMIT_REACHED"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/signal-sources": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "get": {
+        "summary": "Get Table Signal Sources",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the signal agents linked to the table, whose new signals become rows of the table (`linkedWatchLists`), your team's signal agents with whether each can feed the table (`watchLists`), the signal fields they bring (`fields`) and the current mapping of fields to columns (`fieldColumns`).\n\n`fields` lists the fields of the agents `watchListIds` names, or of the linked agents without it: each signal type's own fields, then the fields every signal has (`signalType`, `signalAgent`, `signalReceivedAt`). Pick the `fieldColumns` of [Update Table Signal Sources](/api-reference/endpoints/tables/update-table-signal-sources) among them.\n\n`watchLists` lists your team's newest 1,000 signal agents, plus the linked and requested ones older than those. A company table takes every agent; a contact table takes the contact agents and the company agents whose signals carry a contact. The others answer `eligible: false` with `disabledReason: entityMismatch`.",
+        "operationId": "getTableSignalSources",
+        "tags": [
+          "Tables"
+        ],
+        "parameters": [
+          {
+            "name": "watchListIds",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated ids of the signal agents whose fields to list, 20 at most. Omitted lists the fields of the linked agents.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wat_K1l2M3n4P5q6R7s8t,wat_U1v2W3x4Y5z6A7b8c"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSignalSourcesResponse"
+                },
+                "example": {
+                  "data": {
+                    "tableId": "etb_A1b2C3d4E5f6G7h8i",
+                    "linkedWatchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "status": "active",
+                        "linkedBy": "usr_D1e2F3g4H5j6K7m8n",
+                        "linkedAt": "2026-11-28T16:20:00.000Z"
+                      }
+                    ],
+                    "watchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "entity": "contact",
+                        "status": "active",
+                        "eligible": true
+                      },
+                      {
+                        "watchListId": "wat_U1v2W3x4Y5z6A7b8c",
+                        "name": "Hiring companies",
+                        "type": "companyIsHiring",
+                        "entity": "company",
+                        "status": "paused",
+                        "eligible": false,
+                        "disabledReason": "entityMismatch"
+                      }
+                    ],
+                    "fields": [
+                      {
+                        "key": "signalJobChangeDate",
+                        "label": "Signal - Job Change Date",
+                        "columnType": "date"
+                      },
+                      {
+                        "key": "signalJobChangeJobTitle",
+                        "label": "Signal - Job Change Job Title",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeCompany",
+                        "label": "Signal - Job Change Company",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangePreviousCompany",
+                        "label": "Signal - Job Change Previous Company",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeLocation",
+                        "label": "Signal - Job Change Location",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeStartDate",
+                        "label": "Signal - Job Change Start Date",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalType",
+                        "label": "Signal - Type",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "label": "Signal - Agent",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalReceivedAt",
+                        "label": "Signal - Received At",
+                        "columnType": "date"
+                      }
+                    ],
+                    "fieldColumns": [
+                      {
+                        "key": "signalJobChangeDate",
+                        "columnId": "col_A1b2C3d4E5f6G7h08"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "columnId": "col_A1b2C3d4E5f6G7h09"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path, or `watchListIds` holds a malformed id or more than 20 ids (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "watchListIds"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TableSignalSourceChildTable"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update Table Signal Sources",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nLinks the table to signal agents, replacing its current link and mapping. From then on, each new signal of a linked agent becomes a row of the table and starts its auto run. A signal updated or deleted later never changes its row.\n\nA signal fills the table's default columns on its own: first and last name, LinkedIn URL, company, job title, email and phone on a contact table; company name, domain, industry and LinkedIn URL on a company table. `fieldColumns` sends a signal field, among the `fields` of [Get Table Signal Sources](/api-reference/endpoints/tables/get-table-signal-sources), to a data column of the table that is not a default column, named by its id, each column once. Signals never add a column.\n\n`importExisting: true` also inserts, in the background, the existing signals of the agents this call adds, never those already linked.\n\nAn agent kept from the current link keeps who linked it; an agent added is linked by the API key's user. The auto run of an agent's rows bills the user who linked it while in the team. A linked agent since deleted is dropped; when none is left, the table is unlinked.\n\nRequires the **Manage signal agents** permission. A table takes 20 agents at most. Once the table is full, new signals are dropped and its creator and linkers are notified.",
+        "operationId": "updateTableSignalSources",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableSignalSourcesUpdateRequest"
+              },
+              "example": {
+                "watchListIds": [
+                  "wat_K1l2M3n4P5q6R7s8t"
+                ],
+                "fieldColumns": [
+                  {
+                    "key": "signalJobChangeDate",
+                    "columnId": "col_A1b2C3d4E5f6G7h08"
+                  },
+                  {
+                    "key": "signalAgent",
+                    "columnId": "col_A1b2C3d4E5f6G7h09"
+                  }
+                ],
+                "importExisting": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success: the new link, its `fields` those of the linked agents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSignalSourcesResponse"
+                },
+                "example": {
+                  "data": {
+                    "tableId": "etb_A1b2C3d4E5f6G7h8i",
+                    "linkedWatchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "status": "active",
+                        "linkedBy": "usr_D1e2F3g4H5j6K7m8n",
+                        "linkedAt": "2026-11-28T16:20:00.000Z"
+                      }
+                    ],
+                    "watchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "entity": "contact",
+                        "status": "active",
+                        "eligible": true
+                      },
+                      {
+                        "watchListId": "wat_U1v2W3x4Y5z6A7b8c",
+                        "name": "Hiring companies",
+                        "type": "companyIsHiring",
+                        "entity": "company",
+                        "status": "paused",
+                        "eligible": false,
+                        "disabledReason": "entityMismatch"
+                      }
+                    ],
+                    "fields": [
+                      {
+                        "key": "signalJobChangeDate",
+                        "label": "Signal - Job Change Date",
+                        "columnType": "date"
+                      },
+                      {
+                        "key": "signalJobChangeJobTitle",
+                        "label": "Signal - Job Change Job Title",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeCompany",
+                        "label": "Signal - Job Change Company",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangePreviousCompany",
+                        "label": "Signal - Job Change Previous Company",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeLocation",
+                        "label": "Signal - Job Change Location",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeStartDate",
+                        "label": "Signal - Job Change Start Date",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalType",
+                        "label": "Signal - Type",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "label": "Signal - Agent",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalReceivedAt",
+                        "label": "Signal - Received At",
+                        "columnType": "date"
+                      }
+                    ],
+                    "fieldColumns": [
+                      {
+                        "key": "signalJobChangeDate",
+                        "columnId": "col_A1b2C3d4E5f6G7h08"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "columnId": "col_A1b2C3d4E5f6G7h09"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, such as no agent, more than 20 agents, a malformed id or an unknown field key (`ROUTE_BAD_REQUEST`, `details.path` names it); an agent whose signals cannot become rows of the table (`ENRICHMENT_TABLE_SIGNAL_SOURCE_WATCH_LIST_NOT_ELIGIBLE`); or a mapping whose field the linked agents do not bring, whose column is missing, is not a data column, is a default column or is mapped twice (`ENRICHMENT_TABLE_SIGNAL_SOURCE_MAPPING_INVALID`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid mapping",
+                  "code": "ENRICHMENT_TABLE_SIGNAL_SOURCE_MAPPING_INVALID"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableSignalSourceForbidden"
+          },
+          "404": {
+            "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), or an agent the table does not hold yet is not a live signal agent of your team (`ENRICHMENT_TABLE_SIGNAL_SOURCE_WATCH_LIST_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Signal agent not found",
+                  "code": "ENRICHMENT_TABLE_SIGNAL_SOURCE_WATCH_LIST_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/TableSignalSourceChildTable"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unlink Table Signal Sources",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nUnlinks the table from its signal agents: their next signals no longer reach the table. The rows they brought stay, and the agents are not deleted. A table with no link answers as is. No body.\n\nRequires the **Manage signal agents** permission.",
+        "operationId": "deleteTableSignalSources",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success: the table with no agent linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSignalSourcesResponse"
+                },
+                "example": {
+                  "data": {
+                    "tableId": "etb_A1b2C3d4E5f6G7h8i",
+                    "linkedWatchLists": [],
+                    "watchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "entity": "contact",
+                        "status": "active",
+                        "eligible": true
+                      },
+                      {
+                        "watchListId": "wat_U1v2W3x4Y5z6A7b8c",
+                        "name": "Hiring companies",
+                        "type": "companyIsHiring",
+                        "entity": "company",
+                        "status": "paused",
+                        "eligible": false,
+                        "disabledReason": "entityMismatch"
+                      }
+                    ],
+                    "fields": [
+                      {
+                        "key": "signalType",
+                        "label": "Signal - Type",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "label": "Signal - Agent",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalReceivedAt",
+                        "label": "Signal - Received At",
+                        "columnType": "date"
+                      }
+                    ],
+                    "fieldColumns": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableSignalSourceForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TableSignalSourceChildTable"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
     "/self-recovery/config": {
       "get": {
         "summary": "Get Self-recovery Config",

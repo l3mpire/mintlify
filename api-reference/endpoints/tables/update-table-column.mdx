@@ -1,0 +1,19 @@
+---
+openapi: patch /v2/tables/{tableId}/columns/{column}
+description: Renames a column of a table, changes its config, its run condition or switches its auto run.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+`column` is the column id, or its URL-encoded name. An AI column's prompt fields are merged over its current settings, and `sources` over its current sources: only the roles sent change. `options` fits a `select` column only. An export column's fields are merged over its current config; a `mapping` sent replaces the current one and `listId: null` removes its list. An output column can only be renamed.
+
+`autoRun` fits an action or export column only (`400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: ["autoRun"]` on a data or output column). `true` switches auto run on and clears `autoRunPause`; `false` switches it off. Either way it applies to the rows inserted afterwards: rows already in the table wait for [Run Table](/api-reference/endpoints/tables/run-table).
+
+`condition` fits an action or export column only, like `autoRun`: the column then runs only on the rows that make it true ([Run condition](/api-reference/endpoints/tables/run-table#run-condition)). `null` or `""` removes it.
+
+A `sourceContacts` column also takes `personaId` and `maxContactsPerCompany`; a `suggestContacts` column takes neither. A contacts column keeps its child contact table.
+
+A `lemlistData` column (Pull lemlist data, added from the app) takes no config field: only its name, `autoRun` and `condition` change; a config field answers `400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`.

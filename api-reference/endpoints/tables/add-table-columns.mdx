@@ -1,0 +1,47 @@
+---
+openapi: post /v2/tables/{tableId}/columns
+description: Appends columns to a table in one call.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Refer to other columns by id or name, in `sources` and in `{{Column name}}` references of prompts, formulas and run conditions. A name shared by several columns answers `400` `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS` with their ids in `details.columnIds`: use an id instead.
+
+Adding a column runs nothing, even with `autoRun: true`: an auto run column runs only on the rows inserted afterwards. To run it on the rows already in the table, start a run with [Run Table](/api-reference/endpoints/tables/run-table).
+
+An action or export column sent with a `condition` runs only on the rows that make it true: see [Run condition](/api-reference/endpoints/tables/run-table#run-condition).
+
+A `lemlistData` column (Pull lemlist data) is added from the app only: sent here, it answers `400` `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`.
+
+## Contacts columns
+
+On a company table, two action columns find the contacts of each company row and write them into the table's child contact table:
+
+| Type | In the app | Finds | Cost |
+| ---- | ---------- | ----- | ---- |
+| `sourceContacts` | Source contacts | the company's people matching a persona, best lead score first | no credits; one search of your team's daily People Database search quota per company row |
+| `suggestContacts` | Search buying committee | the company's buying committee, picked by AI | 1 credit per company row |
+
+- A company table holds at most one of each (`409` `ENRICHMENT_TABLE_COLUMN_TYPE_LIMIT_REACHED`); on a contact table they answer `400` `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`.
+- `sourceContacts` needs `personaId`, a people persona of your team ([List Personas](/api-reference/endpoints/people-database/list-personas) with `mode=leads`): only its person filters apply. `maxContactsPerCompany` caps the contacts found per company, from 1 to 50, 10 by default. `suggestContacts` takes neither field (`400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`) and needs your team's AI Context Center set up to run.
+- `sources` takes the `companyDomain` and `companyLinkedinUrl` columns, never the company name. A row is matched by its People Database company id when it came from the People Database, else by its company LinkedIn URL, else by its domain; a row with none ends `skipped` (`missing_input`) and costs nothing.
+- The first of them creates the child contact table, named after the table followed by ` – Contacts`: its id is the column's `config.childTableId` and the table's `childTableId`. The second one reuses it. The child counts in your team's 200 tables. `suggestContacts` also adds the *Buying role*, *Fit score* and *Fit reason* columns to it.
+- Each contact found becomes a row of the child table, once: a contact found again for another company is linked to that company's row too (`parentRowIds`). Read a company's contacts with [Get Table Rows](/api-reference/endpoints/tables/get-table-rows) on the child table with `parentRowId`.
+- The company cell holds `{ first: { name, title }, count, summary }`: the best-ranked contact of the last run, how many it found, and both as one line. A company where nobody is found ends `failed` (`not_found`). These columns cannot be sorted or filtered on.
+- Rows cannot be added to the child table (`409` `ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`), nor can it be deleted on its own while a contacts column fills it (`409` `ENRICHMENT_TABLE_TABLE_LINKED`). Deleting the company table, or its last contacts column, deletes it.
+- An auto run pauses a `sourceContacts` column whose persona was deleted (`autoRunPause.reason` `personaMissing`) and a `suggestContacts` column while your team's AI Context Center or buying committee is missing (`prerequisitesMissing`).
+
+## Export columns
+
+A `pushLemlist` column creates or updates each row's contact (contact table) or company (company table) in lemlist, optionally adding it to a static `listId`. A `pushCampaign` column, on a contact table only, adds each row as a lead of `campaignId`. Both take a `mapping` like [Push Table Rows](/api-reference/endpoints/tables/push-table-rows) (a campaign maps `email` or `linkedinUrl`), `duplicates` (default `fillEmpty`), and for a campaign `deduplicate` (default `off`) and `deduplicateCooldownDays`. They cost no credits, always come after the other columns, and no column may read them.
+
+A row's export cell pushes once its other cells are done; its value is then a `TableExportValue` (the contact, company or lead and what the push did). With `autoRun: true`, every row inserted afterwards is pushed without further call. When the campaign, the list or the mapping refuses the push, the cells fail and auto run is switched off with `autoRunPause.reason: "targetRefused"`.
+
+## Round robin columns
+
+A `roundRobin` column assigns each row the next entry of a rotation, in table order: team members (`members`, each a user id or any of the member's emails, see [Get Senders](/api-reference/endpoints/team/get-team-senders)) or free values (`values`, each a text or `{ value, color }`; a value without a color gets the next palette color by its position, kept on reorder), never both. A member's cell holds the member's primary email; a value's cell is a select of the values, shown in their color. It is free, and `autoRun` defaults to `true`: each new row gets its owner. Consecutive runs continue the rotation (3 members on 7 rows: A, B, C, A, B, C, A; the next 2 rows: B, C), and a cell already assigned is kept unless the run forces it. A member who left the team is skipped; when none is left, the cells end `failed`, with no error code in the rows response, and auto run is switched off with `autoRunPause.reason: "prerequisitesMissing"`.
+
+Map a round robin column to the owner field (`ownerId`) of an export column or of [Push Table Rows](/api-reference/endpoints/tables/push-table-rows) to set each record's owner.

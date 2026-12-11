@@ -1,0 +1,19 @@
+---
+openapi: put /v2/tables/{tableId}/signal-sources
+description: Links a table to signal agents, so each of their new signals becomes a row.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+The call replaces the table's link and mapping. From then on, each new signal of a linked agent becomes a row of the table and starts its auto run. A signal updated or deleted later never changes its row. Link 1 to 20 agents; a contact table takes the contact agents and the company agents whose signals carry a contact (see `eligible` in [Get Table Signal Sources](/api-reference/endpoints/tables/get-table-signal-sources)).
+
+A signal fills the table's default columns on its own: first and last name, LinkedIn URL, company, job title, email and phone on a contact table; company name, domain, industry and LinkedIn URL on a company table. To keep more of a signal, map its fields in `fieldColumns`: each pairs a field `key` from `fields` with the id of a data column you added to the table, each column once. Signals never add a column: add the columns first with [Add Table Columns](/api-reference/endpoints/tables/add-table-columns).
+
+Send `importExisting: true` to also insert the existing signals of the agents this call adds; agents already linked are not imported again. The import runs in the background.
+
+An agent kept from the current link keeps who linked it; an agent added is linked by the API key's user. The auto run of an agent's rows bills the user who linked it while in the team. A linked agent since deleted is dropped; when none is left, the table is unlinked.
+
+The API key's user needs the **Manage signal agents** permission, otherwise the call answers `403` with `ENRICHMENT_TABLE_SIGNAL_SOURCE_PERMISSION_DENIED`. Once the table is full, new signals are dropped and the table's creator and linkers are notified.

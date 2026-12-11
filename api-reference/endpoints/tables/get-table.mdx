@@ -1,0 +1,13 @@
+---
+openapi: get /v2/tables/{tableId}
+description: Reads a table with its columns, their config and their stats.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Action columns (enrichments, AI, formulas) list their output columns under `outputs`; an output's values appear in rows under its `name`. `stats.byStatus` tells how many cells of an action column are done, failed or still running. An action column also carries `autoRun`, `autoRunPause` once auto run was switched off because the column kept failing or could not run, and its run `condition` when it has one, with column names in its references.
+
+A company table with contacts columns carries the id of its child contact table in `childTableId`; the child carries its company table's id in `parentTableId`.
