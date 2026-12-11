@@ -8,7 +8,7 @@ description: Reads a page of rows of a table, with search, filters and sort.
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
-Each row keys its values by column name; empty values are left out. `states` lists the action cells that are not `done`, with their status and the reason of a failure.
+Each row keys its values by column name; empty values are left out. `states` lists the action and export cells that are not `done`, with their status and the reason of a failure. A `done` export cell's value is a `TableExportValue`: the contact, company or lead it pushed and what the push did; a skipped or failed one carries the import's reason in `error`.
 
 A contacts column (`sourceContacts`, `suggestContacts`) holds `{ first: { name, title }, count, summary }`: the best-ranked contact of its last run, how many contacts it found, and both as one line, such as `Jane Doe — VP Sales +5`. It cannot be sorted or filtered on.
 

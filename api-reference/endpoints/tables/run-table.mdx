@@ -1,6 +1,6 @@
 ---
 openapi: post /v2/tables/{tableId}/runs
-description: Runs the action columns of a table, or estimates their credits.
+description: Runs the action and export columns of a table, or estimates their credits.
 ---
 
 <Note>
@@ -8,20 +8,20 @@ description: Runs the action columns of a table, or estimates their credits.
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
-Runs spend credits. Estimate first: the same body with `dryRun: true` answers `200` with the most credits the run can use, and starts nothing.
+Runs spend credits; export columns are free but push the rows to lemlist, once their other cells are done. A row already pushed with the same values and config is not pushed again unless `force: true`. Estimate first: the same body with `dryRun: true` answers `200` with the most credits the run can use, and starts nothing.
 
 | Body | Runs |
 | ---- | ---- |
-| `{}` | every action column, on every row |
+| `{}` | every action and export column, on every row |
 | `{ "columns": ["Find email"] }` | one column, on every row |
 | `{ "columns": ["Find email"], "limit": 10 }` | one column, on the first 10 rows |
-| `{ "rowIds": [...] }` or `{ "selection": {...} }` | every action column, on those rows |
+| `{ "rowIds": [...] }` or `{ "selection": {...} }` | every action and export column, on those rows |
 
 Without `dryRun`, the run starts in the background and the call answers `202` with a `runId`. Poll [Get Table Run](/api-reference/endpoints/tables/get-table-run) until `status` is `done` or `failed`. A run cannot be cancelled.
 
 ## Run condition
 
-An action column (enrichment, AI or formula) can carry a `condition`: a formula, in the language of formula columns, that a row must make true for the column to run on it. Set it when creating the column ([Create Table](/api-reference/endpoints/tables/create-table), [Add Table Columns](/api-reference/endpoints/tables/add-table-columns)) or with [Update Table Column](/api-reference/endpoints/tables/update-table-column), where `null` or `""` removes it.
+An action column (enrichment, AI or formula) or an export column can carry a `condition`: a formula, in the language of formula columns, that a row must make true for the column to run on it. Set it when creating the column ([Create Table](/api-reference/endpoints/tables/create-table), [Add Table Columns](/api-reference/endpoints/tables/add-table-columns)) or with [Update Table Column](/api-reference/endpoints/tables/update-table-column), where `null` or `""` removes it.
 
 | Condition | Runs on the rows |
 | --------- | ---------------- |

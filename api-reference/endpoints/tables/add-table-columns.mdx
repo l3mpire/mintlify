@@ -12,7 +12,7 @@ Refer to other columns by id or name, in `sources` and in `{{Column name}}` refe
 
 Adding a column runs nothing, even with `autoRun: true`: an auto run column runs only on the rows inserted afterwards. To run it on the rows already in the table, start a run with [Run Table](/api-reference/endpoints/tables/run-table).
 
-An action column sent with a `condition` runs only on the rows that make it true: see [Run condition](/api-reference/endpoints/tables/run-table#run-condition).
+An action or export column sent with a `condition` runs only on the rows that make it true: see [Run condition](/api-reference/endpoints/tables/run-table#run-condition).
 
 A `lemlistData` column (Pull lemlist data) is added from the app only: sent here, it answers `400` `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`.
 
@@ -33,3 +33,9 @@ On a company table, two action columns find the contacts of each company row and
 - The company cell holds `{ first: { name, title }, count, summary }`: the best-ranked contact of the last run, how many it found, and both as one line. A company where nobody is found ends `failed` (`not_found`). These columns cannot be sorted or filtered on.
 - Rows cannot be added to the child table (`409` `ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`), nor can it be deleted on its own while a contacts column fills it (`409` `ENRICHMENT_TABLE_TABLE_LINKED`). Deleting the company table, or its last contacts column, deletes it.
 - An auto run pauses a `sourceContacts` column whose persona was deleted (`autoRunPause.reason` `personaMissing`) and a `suggestContacts` column while your team's AI Context Center or buying committee is missing (`prerequisitesMissing`).
+
+## Export columns
+
+A `pushLemlist` column creates or updates each row's contact (contact table) or company (company table) in lemlist, optionally adding it to a static `listId`. A `pushCampaign` column, on a contact table only, adds each row as a lead of `campaignId`. Both take a `mapping` like [Push Table Rows](/api-reference/endpoints/tables/push-table-rows) (a campaign maps `email` or `linkedinUrl`), `duplicates` (default `fillEmpty`), and for a campaign `deduplicate` (default `off`) and `deduplicateCooldownDays`. They cost no credits, always come after the other columns, and no column may read them.
+
+A row's export cell pushes once its other cells are done; its value is then a `TableExportValue` (the contact, company or lead and what the push did). With `autoRun: true`, every row inserted afterwards is pushed without further call. When the campaign, the list or the mapping refuses the push, the cells fail and auto run is switched off with `autoRunPause.reason: "targetRefused"`.
