@@ -1,0 +1,18 @@
+---
+openapi: "post /contacts/push-from-people-database"
+description: "Pushes People Database people into your contacts, from a hand-picked selection or a whole search."
+title: "Push People database to contacts"
+---
+<Note>
+  Send `profileIds` to push people you picked: the `_id` of each result of [Search People database](/api-reference/endpoints/people-database/search-people-database), up to 1,000 per call. Send `filters` to push every person a search matches: they take the same filter objects as the search, and their ids come from [GET Filters](/api-reference/endpoints/people-database/get-database-filters). Send one of the two: both at once answer `400`.
+
+  A `filters` push reads at most 10,000 people. Free-trial and freemium teams are capped at one page (100 people). When the search matches more, the response carries `matchedTotal`: narrow the search to push the rest. The `notInCrm` filter cannot be pushed as a search; push its results with `profileIds` instead.
+</Note>
+
+<Warning>
+  A `filters` push spends one search of your team's 24h search quota, whatever the number of people pushed. A `profileIds` push spends none. `enrichFeatures` costs credits for each contact enriched: see [lemlist API credits](/api-reference/objects-definitions/credits).
+</Warning>
+
+<Info>
+  A `profileIds` push answers once every contact is written. A `filters` push runs in the background: it answers `202` with an `asyncOperationId`, and [Get an async operation](/api-reference/endpoints/async-operations/get-async-operation) returns the push summary once it ends. One `filters` push per user runs at a time; a second one answers `409` and spends no search. People are de-duplicated by LinkedIn profile, so pushing someone twice never creates a second contact.
+</Info>

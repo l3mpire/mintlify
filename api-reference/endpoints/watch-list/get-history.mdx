@@ -5,3 +5,5 @@ description: Retrieves the configuration history of a Signal Agent — each past
 <Note>
 Each entry captures a past configuration version that was active during `[startDate, endDate)`. The current, live configuration stays on the Signal Agent itself and is not part of the history.
 </Note>
+
+A Signal Agent that pushes to a campaign also gets one entry a week with its configuration unchanged, so its stats cover every period. For such an agent the response carries a top-level `performance` block: the leads it pushed over the last 8 weeks, broken down by job title, location, industry and company size, each with the number of leads contacted and how many opened, clicked, replied, were marked interested or bounced.

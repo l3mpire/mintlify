@@ -1,0 +1,16 @@
+---
+openapi: "get /async-operations/{asyncOperationId}"
+description: "Reads the state of work an endpoint started in the background, from the asyncOperationId it answered."
+title: "Get an async operation"
+---
+<Note>
+  An endpoint that runs long work in the background answers `202` with an `asyncOperationId` instead of its result, for example [Push People database to contacts](/api-reference/endpoints/people-database/push-people-to-contacts) with `filters`. Read the operation here until its `status` is `done` (read `result`), `failed` (read `error`) or `interrupted` (the server restarted: send the same request again to finish the work).
+</Note>
+
+<Tip>
+  Pass `waitSeconds=60`: the call holds until the operation ends or the minute runs out, so you follow most operations in one or two calls instead of polling.
+</Tip>
+
+<Info>
+  Any member of your team can read your team's operations; another team's id answers `404`. Operations are kept 7 days.
+</Info>
