@@ -1,0 +1,13 @@
+---
+openapi: delete /v2/tables/{tableId}/signal-sources
+description: Unlinks a table from its signal agents.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+The agents' next signals no longer reach the table. The rows they brought stay, and the agents themselves are not deleted. A table with no link answers as is.
+
+The API key's user needs the **Manage signal agents** permission, otherwise the call answers `403` with `ENRICHMENT_TABLE_SIGNAL_SOURCE_PERMISSION_DENIED`.

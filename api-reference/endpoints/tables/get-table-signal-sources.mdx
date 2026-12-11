@@ -1,0 +1,17 @@
+---
+openapi: get /v2/tables/{tableId}/signal-sources
+description: Reads the signal agents linked to a table, your team's agents and the fields their signals bring.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+A table linked to signal agents gets one row per new signal of its agents. `linkedWatchLists` lists the linked agents: `paused` when an agent is not active, `deleted` once it is gone, with no name nor type left.
+
+`watchLists` lists your team's newest 1,000 signal agents, plus the linked and requested ones older than those, each `eligible` or not for this table. A company table takes every agent; a contact table takes the contact agents and the company agents whose signals carry a contact.
+
+`fields` lists the fields the signals bring, to map to columns with [Update Table Signal Sources](/api-reference/endpoints/tables/update-table-signal-sources): those of the agents `watchListIds` names, or of the linked agents without it, then the fields every signal has (`signalType`, `signalAgent`, `signalReceivedAt`). `columnType` is the type of column that fits the field's values. `fieldColumns` is the current mapping.
+
+A linked contact table, filled by a company table's contacts columns, answers `409` with `ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`.

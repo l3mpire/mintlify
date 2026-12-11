@@ -12513,6 +12513,280 @@
             }
           }
         ]
+      },
+      "TableSignalType": {
+        "type": "string",
+        "description": "Signal type of a signal agent",
+        "enum": [
+          "companyIsHiring",
+          "companyRaisedFunds",
+          "forecastedIpo",
+          "forecastedAcquisition",
+          "forecastedFunding",
+          "jobChange",
+          "newHire",
+          "companyEmployeeVisitedMyWebsite",
+          "customSignals",
+          "competitorConnections",
+          "competitorReactions",
+          "warmIntros",
+          "technologyChange",
+          "linkedinPeopleProfile",
+          "linkedinCompanyProfile",
+          "mergersAcquisitions",
+          "promotion",
+          "linkedinKeywords",
+          "externalSignalContact",
+          "externalSignalCompany",
+          "buyingIntent",
+          "recruitmentCampaign",
+          "republishedJobOffers",
+          "newProductLaunch",
+          "companyAward",
+          "newPartnership",
+          "newOffice",
+          "closingOffice",
+          "costCutting",
+          "outagesAndSecurityBreaches",
+          "lawsuitsAndLegalIssues",
+          "githubStargazer",
+          "companyRunningAds",
+          "linkedinProfileViews",
+          "personBuyingIntent",
+          "marketExpansion"
+        ]
+      },
+      "TableSignalSourceFieldColumn": {
+        "type": "object",
+        "description": "A signal field and the column its values go to",
+        "required": [
+          "key",
+          "columnId"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Field key, as `fields` lists it",
+            "example": "signalJobChangeDate"
+          },
+          "columnId": {
+            "type": "string",
+            "description": "Id of the column (`col_` followed by 17 characters); a column name is not accepted",
+            "example": "col_A1b2C3d4E5f6G7h08"
+          }
+        }
+      },
+      "TableSignalSourceField": {
+        "type": "object",
+        "description": "A signal field a mapping may send to a column",
+        "required": [
+          "key",
+          "label",
+          "columnType"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Field key, to use in `fieldColumns`"
+          },
+          "label": {
+            "type": "string",
+            "description": "Field name, in English"
+          },
+          "columnType": {
+            "type": "string",
+            "description": "Type of the column that fits the field's values",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "boolean",
+              "url",
+              "select"
+            ]
+          }
+        }
+      },
+      "TableSignalSourceWatchList": {
+        "type": "object",
+        "description": "A signal agent of your team",
+        "required": [
+          "watchListId",
+          "name",
+          "type",
+          "entity",
+          "status",
+          "eligible"
+        ],
+        "properties": {
+          "watchListId": {
+            "type": "string",
+            "description": "Signal agent id"
+          },
+          "name": {
+            "type": "string",
+            "description": "Signal agent name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TableSignalType"
+          },
+          "entity": {
+            "type": "string",
+            "description": "What the agent's signals are about: a person (`contact`) or a company (`company`)",
+            "enum": [
+              "contact",
+              "company"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "`paused` when the agent is not active",
+            "enum": [
+              "active",
+              "paused"
+            ]
+          },
+          "eligible": {
+            "type": "boolean",
+            "description": "Whether the agent's signals can become rows of this table; `disabledReason` says why not"
+          },
+          "disabledReason": {
+            "type": "string",
+            "description": "Present when `eligible` is false. `entityMismatch`: the table is a contact table and the agent's company signals carry no contact.",
+            "enum": [
+              "entityMismatch"
+            ]
+          }
+        }
+      },
+      "TableSignalSourceLinkedWatchList": {
+        "type": "object",
+        "description": "A signal agent linked to the table. A deleted agent has no `name` nor `type` left.",
+        "required": [
+          "watchListId",
+          "status",
+          "linkedBy",
+          "linkedAt"
+        ],
+        "properties": {
+          "watchListId": {
+            "type": "string",
+            "description": "Signal agent id"
+          },
+          "name": {
+            "type": "string",
+            "description": "Signal agent name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TableSignalType"
+          },
+          "status": {
+            "type": "string",
+            "description": "`paused` when the agent is not active, `deleted` once it is gone; the next update drops a deleted agent",
+            "enum": [
+              "active",
+              "paused",
+              "deleted"
+            ]
+          },
+          "linkedBy": {
+            "type": "string",
+            "description": "Id of the user who linked the agent; the auto run of its rows bills this user while in the team"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the agent was linked"
+          }
+        }
+      },
+      "TableSignalSources": {
+        "type": "object",
+        "description": "A table's link to signal agents",
+        "required": [
+          "tableId",
+          "linkedWatchLists",
+          "watchLists",
+          "fields",
+          "fieldColumns"
+        ],
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "description": "Table id"
+          },
+          "linkedWatchLists": {
+            "type": "array",
+            "description": "The signal agents linked to the table; empty when the table is not linked",
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceLinkedWatchList"
+            }
+          },
+          "watchLists": {
+            "type": "array",
+            "description": "Your team's signal agents, newest first, 1,000 at most, then the linked and requested ones older than those",
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceWatchList"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "description": "The fields of the requested agents' signal types (of the linked agents by default), each once, then the fields every signal has",
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceField"
+            }
+          },
+          "fieldColumns": {
+            "type": "array",
+            "description": "The current mapping of signal fields to columns; empty when the table is not linked",
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceFieldColumn"
+            }
+          }
+        }
+      },
+      "TableSignalSourcesResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TableSignalSources"
+          }
+        }
+      },
+      "TableSignalSourcesUpdateRequest": {
+        "type": "object",
+        "description": "The agents to link and the mapping, replacing the current ones",
+        "required": [
+          "watchListIds",
+          "fieldColumns"
+        ],
+        "properties": {
+          "watchListIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of the signal agents to link"
+          },
+          "fieldColumns": {
+            "type": "array",
+            "maxItems": 175,
+            "items": {
+              "$ref": "#/components/schemas/TableSignalSourceFieldColumn"
+            },
+            "description": "Signal fields to send to a column, each column once; empty fills the default columns only"
+          },
+          "importExisting": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also insert the existing signals of the agents this call adds, in the background"
+          }
+        }
       }
     },
     "responses": {
@@ -12691,6 +12965,34 @@
             "example": {
               "error": "Internal error",
               "code": "INTERNAL_ERROR"
+            }
+          }
+        }
+      },
+      "TableSignalSourceForbidden": {
+        "description": "The `enrichmentTables` beta is not enabled for your team (`BETA_NOT_ENABLED`), the API key is linked to no user (`ROUTE_UNAUTHORIZED`), or the API key's user lacks the **Manage signal agents** permission (`ENRICHMENT_TABLE_SIGNAL_SOURCE_PERMISSION_DENIED`)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "example": {
+              "error": "Permission denied",
+              "code": "ENRICHMENT_TABLE_SIGNAL_SOURCE_PERMISSION_DENIED"
+            }
+          }
+        }
+      },
+      "TableSignalSourceChildTable": {
+        "description": "The table is the linked contact table of a company table, filled by its contacts columns (`ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "example": {
+              "error": "Linked contact table",
+              "code": "ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED"
             }
           }
         }
@@ -14595,7 +14897,7 @@
       ],
       "post": {
         "summary": "Duplicate Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nCreates a new table named after the table with ` (copy)` appended, or ` (copy 2)`, ` (copy 3)`… when your team already has a table with that name, with the same columns, their config, auto run and run conditions. Rows are not copied, export columns start with `autoRun: false`, and the copy has no webhook. When the table's contacts columns fill a linked contact table, that table is copied too; a linked contact table duplicated on its own gives a standalone contact table. No body.\n\nA team holds at most 200 tables, the copied linked table included.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nCreates a new table named after the table with ` (copy)` appended, or ` (copy 2)`, ` (copy 3)`… when your team already has a table with that name, with the same columns, their config, auto run and run conditions. Rows are not copied, export columns start with `autoRun: false`, and the copy has no webhook and is linked to no signal agent. When the table's contacts columns fill a linked contact table, that table is copied too; a linked contact table duplicated on its own gives a standalone contact table. No body.\n\nA team holds at most 200 tables, the copied linked table included.",
         "operationId": "duplicateTable",
         "tags": [
           "Tables"
@@ -14732,6 +15034,447 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/signal-sources": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "get": {
+        "summary": "Get Table Signal Sources",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nReads the signal agents linked to the table, whose new signals become rows of the table (`linkedWatchLists`), your team's signal agents with whether each can feed the table (`watchLists`), the signal fields they bring (`fields`) and the current mapping of fields to columns (`fieldColumns`).\n\n`fields` lists the fields of the agents `watchListIds` names, or of the linked agents without it: each signal type's own fields, then the fields every signal has (`signalType`, `signalAgent`, `signalReceivedAt`). Pick the `fieldColumns` of [Update Table Signal Sources](/api-reference/endpoints/tables/update-table-signal-sources) among them.\n\n`watchLists` lists your team's newest 1,000 signal agents, plus the linked and requested ones older than those. A company table takes every agent; a contact table takes the contact agents and the company agents whose signals carry a contact. The others answer `eligible: false` with `disabledReason: entityMismatch`.",
+        "operationId": "getTableSignalSources",
+        "tags": [
+          "Tables"
+        ],
+        "parameters": [
+          {
+            "name": "watchListIds",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated ids of the signal agents whose fields to list, 20 at most. Omitted lists the fields of the linked agents.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wat_K1l2M3n4P5q6R7s8t,wat_U1v2W3x4Y5z6A7b8c"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSignalSourcesResponse"
+                },
+                "example": {
+                  "data": {
+                    "tableId": "etb_A1b2C3d4E5f6G7h8i",
+                    "linkedWatchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "status": "active",
+                        "linkedBy": "usr_D1e2F3g4H5j6K7m8n",
+                        "linkedAt": "2026-11-28T16:20:00.000Z"
+                      }
+                    ],
+                    "watchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "entity": "contact",
+                        "status": "active",
+                        "eligible": true
+                      },
+                      {
+                        "watchListId": "wat_U1v2W3x4Y5z6A7b8c",
+                        "name": "Hiring companies",
+                        "type": "companyIsHiring",
+                        "entity": "company",
+                        "status": "paused",
+                        "eligible": false,
+                        "disabledReason": "entityMismatch"
+                      }
+                    ],
+                    "fields": [
+                      {
+                        "key": "signalJobChangeDate",
+                        "label": "Signal - Job Change Date",
+                        "columnType": "date"
+                      },
+                      {
+                        "key": "signalJobChangeJobTitle",
+                        "label": "Signal - Job Change Job Title",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeCompany",
+                        "label": "Signal - Job Change Company",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangePreviousCompany",
+                        "label": "Signal - Job Change Previous Company",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeLocation",
+                        "label": "Signal - Job Change Location",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeStartDate",
+                        "label": "Signal - Job Change Start Date",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalType",
+                        "label": "Signal - Type",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "label": "Signal - Agent",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalReceivedAt",
+                        "label": "Signal - Received At",
+                        "columnType": "date"
+                      }
+                    ],
+                    "fieldColumns": [
+                      {
+                        "key": "signalJobChangeDate",
+                        "columnId": "col_A1b2C3d4E5f6G7h08"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "columnId": "col_A1b2C3d4E5f6G7h09"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path, or `watchListIds` holds a malformed id or more than 20 ids (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "watchListIds"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TableSignalSourceChildTable"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update Table Signal Sources",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nLinks the table to signal agents, replacing its current link and mapping. From then on, each new signal of a linked agent becomes a row of the table and starts its auto run. A signal updated or deleted later never changes its row.\n\nA signal fills the table's default columns on its own: first and last name, LinkedIn URL, company, job title, email and phone on a contact table; company name, domain, industry and LinkedIn URL on a company table. `fieldColumns` sends a signal field, among the `fields` of [Get Table Signal Sources](/api-reference/endpoints/tables/get-table-signal-sources), to a data column of the table that is not a default column, named by its id, each column once. Signals never add a column.\n\n`importExisting: true` also inserts, in the background, the existing signals of the agents this call adds, never those already linked.\n\nAn agent kept from the current link keeps who linked it; an agent added is linked by the API key's user. The auto run of an agent's rows bills the user who linked it while in the team. A linked agent since deleted is dropped; when none is left, the table is unlinked.\n\nRequires the **Manage signal agents** permission. A table takes 20 agents at most. Once the table is full, new signals are dropped and its creator and linkers are notified.",
+        "operationId": "updateTableSignalSources",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableSignalSourcesUpdateRequest"
+              },
+              "example": {
+                "watchListIds": [
+                  "wat_K1l2M3n4P5q6R7s8t"
+                ],
+                "fieldColumns": [
+                  {
+                    "key": "signalJobChangeDate",
+                    "columnId": "col_A1b2C3d4E5f6G7h08"
+                  },
+                  {
+                    "key": "signalAgent",
+                    "columnId": "col_A1b2C3d4E5f6G7h09"
+                  }
+                ],
+                "importExisting": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success: the new link, its `fields` those of the linked agents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSignalSourcesResponse"
+                },
+                "example": {
+                  "data": {
+                    "tableId": "etb_A1b2C3d4E5f6G7h8i",
+                    "linkedWatchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "status": "active",
+                        "linkedBy": "usr_D1e2F3g4H5j6K7m8n",
+                        "linkedAt": "2026-11-28T16:20:00.000Z"
+                      }
+                    ],
+                    "watchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "entity": "contact",
+                        "status": "active",
+                        "eligible": true
+                      },
+                      {
+                        "watchListId": "wat_U1v2W3x4Y5z6A7b8c",
+                        "name": "Hiring companies",
+                        "type": "companyIsHiring",
+                        "entity": "company",
+                        "status": "paused",
+                        "eligible": false,
+                        "disabledReason": "entityMismatch"
+                      }
+                    ],
+                    "fields": [
+                      {
+                        "key": "signalJobChangeDate",
+                        "label": "Signal - Job Change Date",
+                        "columnType": "date"
+                      },
+                      {
+                        "key": "signalJobChangeJobTitle",
+                        "label": "Signal - Job Change Job Title",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeCompany",
+                        "label": "Signal - Job Change Company",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangePreviousCompany",
+                        "label": "Signal - Job Change Previous Company",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeLocation",
+                        "label": "Signal - Job Change Location",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalJobChangeStartDate",
+                        "label": "Signal - Job Change Start Date",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalType",
+                        "label": "Signal - Type",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "label": "Signal - Agent",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalReceivedAt",
+                        "label": "Signal - Received At",
+                        "columnType": "date"
+                      }
+                    ],
+                    "fieldColumns": [
+                      {
+                        "key": "signalJobChangeDate",
+                        "columnId": "col_A1b2C3d4E5f6G7h08"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "columnId": "col_A1b2C3d4E5f6G7h09"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, such as no agent, more than 20 agents, a malformed id or an unknown field key (`ROUTE_BAD_REQUEST`, `details.path` names it); an agent whose signals cannot become rows of the table (`ENRICHMENT_TABLE_SIGNAL_SOURCE_WATCH_LIST_NOT_ELIGIBLE`); or a mapping whose field the linked agents do not bring, whose column is missing, is not a data column, is a default column or is mapped twice (`ENRICHMENT_TABLE_SIGNAL_SOURCE_MAPPING_INVALID`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid mapping",
+                  "code": "ENRICHMENT_TABLE_SIGNAL_SOURCE_MAPPING_INVALID"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableSignalSourceForbidden"
+          },
+          "404": {
+            "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), or an agent the table does not hold yet is not a live signal agent of your team (`ENRICHMENT_TABLE_SIGNAL_SOURCE_WATCH_LIST_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Signal agent not found",
+                  "code": "ENRICHMENT_TABLE_SIGNAL_SOURCE_WATCH_LIST_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/TableSignalSourceChildTable"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unlink Table Signal Sources",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\nUnlinks the table from its signal agents: their next signals no longer reach the table. The rows they brought stay, and the agents are not deleted. A table with no link answers as is. No body.\n\nRequires the **Manage signal agents** permission.",
+        "operationId": "deleteTableSignalSources",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success: the table with no agent linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSignalSourcesResponse"
+                },
+                "example": {
+                  "data": {
+                    "tableId": "etb_A1b2C3d4E5f6G7h8i",
+                    "linkedWatchLists": [],
+                    "watchLists": [
+                      {
+                        "watchListId": "wat_K1l2M3n4P5q6R7s8t",
+                        "name": "Job changes",
+                        "type": "jobChange",
+                        "entity": "contact",
+                        "status": "active",
+                        "eligible": true
+                      },
+                      {
+                        "watchListId": "wat_U1v2W3x4Y5z6A7b8c",
+                        "name": "Hiring companies",
+                        "type": "companyIsHiring",
+                        "entity": "company",
+                        "status": "paused",
+                        "eligible": false,
+                        "disabledReason": "entityMismatch"
+                      }
+                    ],
+                    "fields": [
+                      {
+                        "key": "signalType",
+                        "label": "Signal - Type",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalAgent",
+                        "label": "Signal - Agent",
+                        "columnType": "text"
+                      },
+                      {
+                        "key": "signalReceivedAt",
+                        "label": "Signal - Received At",
+                        "columnType": "date"
+                      }
+                    ],
+                    "fieldColumns": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableSignalSourceForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TableSignalSourceChildTable"
           },
           "500": {
             "$ref": "#/components/responses/TableInternalError"
