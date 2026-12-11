@@ -249,14 +249,14 @@
       },
       "LeadHold": {
         "type": "object",
-        "description": "Present when `isOnHold` is `true`.",
+        "description": "Present when `isHeld` is `true`.",
         "properties": {
-          "rule": {
+          "reason": {
             "type": "string",
-            "description": "Why the lead is on hold. `singleActiveCampaign`: its contact is active in another campaign."
+            "description": "Why the lead is held. `singleActiveCampaign`: its contact is active in another campaign."
           }
         },
-        "required": ["rule"]
+        "required": ["reason"]
       },
       "LeadV2": {
         "type": "object",
@@ -280,9 +280,9 @@
             "type": "boolean",
             "description": "Whether the lead is paused"
           },
-          "isOnHold": {
+          "isHeld": {
             "type": "boolean",
-            "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+            "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
           },
           "hold": {
             "$ref": "#/components/schemas/LeadHold"
@@ -20991,9 +20991,9 @@
                         "type": "boolean",
                         "description": "Indicates if the lead is paused"
                       },
-                      "isOnHold": {
+                      "isHeld": {
                         "type": "boolean",
-                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                        "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                       },
                       "hold": {
                         "$ref": "#/components/schemas/LeadHold"
@@ -21490,9 +21490,9 @@
                       "type": "boolean",
                       "description": "Whether the lead is paused in the campaign"
                     },
-                    "isOnHold": {
+                    "isHeld": {
                       "type": "boolean",
-                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                     },
                     "hold": {
                       "$ref": "#/components/schemas/LeadHold"
@@ -21696,9 +21696,9 @@
                     "isPaused": {
                       "type": "boolean"
                     },
-                    "isOnHold": {
+                    "isHeld": {
                       "type": "boolean",
-                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                     },
                     "hold": {
                       "$ref": "#/components/schemas/LeadHold"
@@ -21849,9 +21849,9 @@
                       "type": "boolean",
                       "description": "Whether the lead is paused in the campaign"
                     },
-                    "isOnHold": {
+                    "isHeld": {
                       "type": "boolean",
-                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                     },
                     "hold": {
                       "$ref": "#/components/schemas/LeadHold"
@@ -22078,9 +22078,9 @@
                     "isPaused": {
                       "type": "boolean"
                     },
-                    "isOnHold": {
+                    "isHeld": {
                       "type": "boolean",
-                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                     },
                     "hold": {
                       "$ref": "#/components/schemas/LeadHold"
@@ -22186,9 +22186,9 @@
                     "isPaused": {
                       "type": "boolean"
                     },
-                    "isOnHold": {
+                    "isHeld": {
                       "type": "boolean",
-                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                     },
                     "hold": {
                       "$ref": "#/components/schemas/LeadHold"
@@ -22248,7 +22248,7 @@
       ],
       "post": {
         "summary": "Resume Paused Lead",
-        "description": "Resumes the lead. When the campaign has reached its end date, the lead is not resumed: it is returned with `isPaused: true` and no error. A lead kept on hold is returned with `isPaused: true` and `isOnHold: true`, and no error: it resumes on its own once `hold.rule` lets it.",
+        "description": "Resumes the lead. When the campaign has reached its end date, the lead is not resumed: it is returned with `isPaused: true` and no error. A lead kept on hold is returned with `isPaused: true` and `isHeld: true`, and no error: it resumes on its own once `hold.reason` no longer applies.",
         "tags": [
           "Leads"
         ],
@@ -22296,9 +22296,9 @@
                       "isPaused": {
                         "type": "boolean"
                       },
-                      "isOnHold": {
+                      "isHeld": {
                         "type": "boolean",
-                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                        "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                       },
                       "hold": {
                         "$ref": "#/components/schemas/LeadHold"
@@ -22431,9 +22431,9 @@
                       "isPaused": {
                         "type": "boolean"
                       },
-                      "isOnHold": {
+                      "isHeld": {
                         "type": "boolean",
-                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                        "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                       },
                       "campaignId": {
                         "type": "string"
@@ -22793,9 +22793,9 @@
                       "isPaused": {
                         "type": "boolean"
                       },
-                      "isOnHold": {
+                      "isHeld": {
                         "type": "boolean",
-                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                        "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                       },
                       "hold": {
                         "$ref": "#/components/schemas/LeadHold"
@@ -22917,9 +22917,9 @@
                       "isPaused": {
                         "type": "boolean"
                       },
-                      "isOnHold": {
+                      "isHeld": {
                         "type": "boolean",
-                        "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                        "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                       },
                       "hold": {
                         "$ref": "#/components/schemas/LeadHold"
@@ -23048,9 +23048,9 @@
                     "isPaused": {
                       "type": "boolean"
                     },
-                    "isOnHold": {
+                    "isHeld": {
                       "type": "boolean",
-                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                     },
                     "hold": {
                       "$ref": "#/components/schemas/LeadHold"
@@ -23176,9 +23176,9 @@
                     "isPaused": {
                       "type": "boolean"
                     },
-                    "isOnHold": {
+                    "isHeld": {
                       "type": "boolean",
-                      "description": "Whether the lead is on hold: paused, and resumed on its own once `hold.rule` lets it."
+                      "description": "Whether the lead is held: paused, and resumed on its own once `hold.reason` no longer applies."
                     },
                     "hold": {
                       "$ref": "#/components/schemas/LeadHold"
@@ -36702,7 +36702,7 @@
                     "lead": {
                       "_id": "lea_fiDpiGV585wy3Oii2",
                       "isPaused": false,
-                      "isOnHold": false,
+                      "isHeld": false,
                       "state": "manualNotInterested",
                       "personalized": false,
                       "source": "api",
@@ -36760,7 +36760,7 @@
                     "lead": {
                       "_id": "lea_fiDpiGV585wy3Oii2",
                       "isPaused": false,
-                      "isOnHold": false,
+                      "isHeld": false,
                       "state": "manualNotInterested",
                       "personalized": false,
                       "source": "api",
@@ -36807,7 +36807,7 @@
                     "lead": {
                       "_id": "lea_fiDpiGV585wy3Oii2",
                       "isPaused": false,
-                      "isOnHold": false,
+                      "isHeld": false,
                       "state": "manualNotInterested",
                       "personalized": false,
                       "source": "api",
@@ -36863,7 +36863,7 @@
                     "lead": {
                       "_id": "lea_wj47uWhDbbN6Qq6oT",
                       "isPaused": false,
-                      "isOnHold": false,
+                      "isHeld": false,
                       "state": "emailsUnsubscribed",
                       "personalized": false,
                       "source": "manually",
@@ -36914,7 +36914,7 @@
                     "lead": {
                       "_id": "lea_wj47uWhDbbN6Qq6oT",
                       "isPaused": false,
-                      "isOnHold": false,
+                      "isHeld": false,
                       "state": "emailsUnsubscribed",
                       "personalized": false,
                       "source": "manually",
