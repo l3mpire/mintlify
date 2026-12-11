@@ -25079,7 +25079,7 @@
             }
           },
           "400": {
-            "description": "Possible errors: Parameter filters is invalid / Parameter includes or excludes is invalid. `Parameter filters is invalid` answers any refused filter, including an `out` value on a `slider` filter or a slider range not written `min|max`. `Parameter includes or excludes is invalid` answers an `includes` or `excludes` that is not an array of strings: the search does not run.",
+            "description": "Possible errors: Parameter filters is invalid / Parameter includes or excludes is invalid / Your search has too many values in total. `Parameter filters is invalid` answers any refused filter, including an `out` value on a `slider` filter or a slider range not written `min|max`. `Parameter includes or excludes is invalid` answers an `includes` or `excludes` that is not an array of strings: the search does not run. `Your search has too many values in total. Remove some values from your filters, then search again.` answers a search with too many values across all its filters together, even when each filter stays under its own cap of 1,000 values in `in` and 1,000 in `out`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25101,6 +25101,12 @@
                     "summary": "Parameter includes or excludes is invalid",
                     "value": {
                       "error": "Parameter includes or excludes is invalid"
+                    }
+                  },
+                  "tooManyValues": {
+                    "summary": "Your search has too many values in total. Remove some values from your filters, then search again.",
+                    "value": {
+                      "error": "Your search has too many values in total. Remove some values from your filters, then search again."
                     }
                   }
                 }
@@ -25786,7 +25792,7 @@
             }
           },
           "400": {
-            "description": "Possible errors: Parameter filters is invalid / Parameter includes or excludes is invalid. `Parameter filters is invalid` answers any refused filter, including an `out` value on a `slider` filter or a slider range not written `min|max`. `Parameter includes or excludes is invalid` answers an `includes` or `excludes` that is not an array of strings: the search does not run.",
+            "description": "Possible errors: Parameter filters is invalid / Parameter includes or excludes is invalid / Your search has too many values in total. `Parameter filters is invalid` answers any refused filter, including an `out` value on a `slider` filter or a slider range not written `min|max`. `Parameter includes or excludes is invalid` answers an `includes` or `excludes` that is not an array of strings: the search does not run. `Your search has too many values in total. Remove some values from your filters, then search again.` answers a search with too many values across all its filters together, even when each filter stays under its own cap of 1,000 values in `in` and 1,000 in `out`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25808,6 +25814,12 @@
                     "summary": "Parameter includes or excludes is invalid",
                     "value": {
                       "error": "Parameter includes or excludes is invalid"
+                    }
+                  },
+                  "tooManyValues": {
+                    "summary": "Your search has too many values in total. Remove some values from your filters, then search again.",
+                    "value": {
+                      "error": "Your search has too many values in total. Remove some values from your filters, then search again."
                     }
                   }
                 }
@@ -25869,10 +25881,19 @@
             }
           },
           "400": {
-            "description": "Invalid `filters` JSON, a filter unavailable for API usage, an `out` value or a range not written `min|max` on a `slider` filter, or a `limit` above the cap",
+            "description": "Invalid `filters` JSON, a filter unavailable for API usage, an `out` value or a range not written `min|max` on a `slider` filter, a `limit` above the cap, or too many values across all the filters together, even when each filter stays under its own cap of 1,000 values in `in` and 1,000 in `out`",
             "content": {
               "application/json": {
-                "example": { "error": "A CSV export holds at most 1000 rows" }
+                "examples": {
+                  "limitAboveCap": {
+                    "summary": "A CSV export holds at most 1000 rows",
+                    "value": { "error": "A CSV export holds at most 1000 rows" }
+                  },
+                  "tooManyValues": {
+                    "summary": "Your search has too many values in total. Remove some values from your filters, then search again.",
+                    "value": { "error": "Your search has too many values in total. Remove some values from your filters, then search again." }
+                  }
+                }
               }
             }
           },
@@ -25922,10 +25943,19 @@
             }
           },
           "400": {
-            "description": "Invalid `filters` JSON, a filter unavailable for API usage, an `out` value or a range not written `min|max` on a `slider` filter, or a `limit` above the cap",
+            "description": "Invalid `filters` JSON, a filter unavailable for API usage, an `out` value or a range not written `min|max` on a `slider` filter, a `limit` above the cap, or too many values across all the filters together, even when each filter stays under its own cap of 1,000 values in `in` and 1,000 in `out`",
             "content": {
               "application/json": {
-                "example": { "error": "A CSV export holds at most 1000 rows" }
+                "examples": {
+                  "limitAboveCap": {
+                    "summary": "A CSV export holds at most 1000 rows",
+                    "value": { "error": "A CSV export holds at most 1000 rows" }
+                  },
+                  "tooManyValues": {
+                    "summary": "Your search has too many values in total. Remove some values from your filters, then search again.",
+                    "value": { "error": "Your search has too many values in total. Remove some values from your filters, then search again." }
+                  }
+                }
               }
             }
           },
