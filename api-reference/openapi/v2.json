@@ -52400,6 +52400,127 @@
         }
       }
     },
+    "/workflow-slack-destinations": {
+      "get": {
+        "summary": "List Slack destinations of a workflow Slack step",
+        "tags": [
+          "Workflows"
+        ],
+        "description": "Where a \"Send Slack message\" step can post: the team's Slack workspace, its channels and the team members who linked their Slack account. Use them as the step's `sendTo` values: `{ type: \"channel\" | \"person\", id, workspaceId }`, with `workspaceId` set to `workspace.id`. Without a workspace, `missing` says why: `install` (lemlist for Slack is not installed) or `link` (no team member linked their Slack account).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "workspace": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "description": "The team's Slack workspace, absent when `missing` is set"
+                        },
+                        "channels": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "description": "Team members who linked their Slack account"
+                        },
+                        "missing": {
+                          "type": "string",
+                          "enum": [
+                            "install",
+                            "link"
+                          ],
+                          "description": "Why there is no workspace: `install` (lemlist for Slack is not installed) or `link` (no team member linked their Slack account)"
+                        }
+                      },
+                      "required": [
+                        "channels",
+                        "members"
+                      ]
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "workspace": {
+                      "id": "T0EXAMPLE01",
+                      "name": "Acme Inc"
+                    },
+                    "channels": [
+                      {
+                        "id": "C0EXAMPLE01",
+                        "name": "sales"
+                      }
+                    ],
+                    "members": [
+                      {
+                        "id": "U0EXAMPLE01",
+                        "name": "John Doe"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The team is not in the Workflows beta",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Beta not enabled"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workflows/{workflowId}/publish": {
       "post": {
         "summary": "Publish a workflow",
