@@ -52406,7 +52406,20 @@
         "tags": [
           "Workflows"
         ],
-        "description": "Where a \"Send Slack message\" step can post: the team's Slack workspace, its channels and the team members who linked their Slack account. Use them as the step's `sendTo` values: `{ type: \"channel\" | \"person\", id, workspaceId }`, with `workspaceId` set to `workspace.id`. Without a workspace, `missing` says why: `install` (lemlist for Slack is not installed) or `link` (no team member linked their Slack account).",
+        "description": "Where a \"Send Slack message\" step can post: the team's Slack workspace, its channels and the team members who linked their Slack account. Use them as the step's `sendTo` values: `{ type: \"channel\" | \"person\", id, workspaceId }`, with `workspaceId` set to `workspace.id`. Without a workspace, `missing` says why: `install` (lemlist for Slack is not installed) or `link` (no team member linked their Slack account). Each list stops at 100 entries, with `truncated` set when more match: narrow them with `query`.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Part of a channel's or a member's name, case and accents ignored",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "example": "sales"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -52466,6 +52479,10 @@
                             "link"
                           ],
                           "description": "Why there is no workspace: `install` (lemlist for Slack is not installed) or `link` (no team member linked their Slack account)"
+                        },
+                        "truncated": {
+                          "type": "boolean",
+                          "description": "Set when more channels or members match than the 100 returned"
                         }
                       },
                       "required": [
@@ -52514,6 +52531,26 @@
               "application/json": {
                 "example": {
                   "error": "Beta not enabled"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "lemlist for Slack lost access to the workspace: app removed, token or scopes refused",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Slack disconnected"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Slack rate-limited the channel list",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Slack rate limit"
                 }
               }
             }
