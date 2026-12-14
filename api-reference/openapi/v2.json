@@ -10449,7 +10449,7 @@
           "details": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Extra facts for some codes: `path` (the invalid parameter) for `ROUTE_BAD_REQUEST`; `ref` and `columnIds` for `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`; `ref` for `ENRICHMENT_TABLE_COLUMN_NOT_FOUND`; `fields` for `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`; `errors` (`code`, `message`, `start`, `end`) for `ENRICHMENT_TABLE_FORMULA_INVALID`; `cycle` (column ids) for `ENRICHMENT_TABLE_COLUMN_CYCLE`; `columnIds` for `ENRICHMENT_TABLE_COLUMN_REFERENCED`; `names` for `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`; `target` and `entityType` for `ENRICHMENT_TABLE_PUSH_TARGET_MISMATCH`; `droppedFields` for `ENRICHMENT_TABLE_ROWS_PAYLOAD_EMPTY`; `invalidRows` and `droppedFields` for `ENRICHMENT_TABLE_ROWS_NO_VALID_ROW`; `permission` (`viewEnrichmentTables`, `importEnrichmentTableRows`, `editEnrichmentTables`, or `createCompany` / `createContact` on a push) for `ENRICHMENT_TABLE_PERMISSION_DENIED`."
+            "description": "Extra facts for some codes: `path` (the invalid parameter) for `ROUTE_BAD_REQUEST`; `ref` and `columnIds` for `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`; `ref` for `ENRICHMENT_TABLE_COLUMN_NOT_FOUND`; `fields` for `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`; `errors` (`code`, `message`, `start`, `end`) for `ENRICHMENT_TABLE_FORMULA_INVALID`; `cycle` (column ids) for `ENRICHMENT_TABLE_COLUMN_CYCLE`; `columnIds` for `ENRICHMENT_TABLE_COLUMN_REFERENCED`; `names` for `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`; `target` and `entityType` for `ENRICHMENT_TABLE_PUSH_TARGET_MISMATCH`; `droppedFields` for `ENRICHMENT_TABLE_ROWS_PAYLOAD_EMPTY`; `invalidRows` and `droppedFields` for `ENRICHMENT_TABLE_ROWS_NO_VALID_ROW`; `permission` (`viewEnrichmentTables`, `importEnrichmentTableRows`, `editEnrichmentTables`, an enrich right such as `enrichFindEmail` for a column or a run, or `createCompany` / `createContact` for a push or a push column) for `ENRICHMENT_TABLE_PERMISSION_DENIED`."
           }
         }
       },
@@ -11696,12 +11696,13 @@
                     "cancelled",
                     "dispatch_failed",
                     "duplicate",
-                    "rejected"
+                    "rejected",
+                    "permission_denied"
                   ]
                 },
                 "error": {
                   "type": "string",
-                  "description": "Export cells only: why the push skipped or failed the row, the import's reason (e.g. `unsubscribed`, `noValidContactFields`) or an error code (e.g. a campaign deleted). `duplicate`: the record or lead is already in lemlist or the campaign, or duplicates another row; `rejected`: the target refused the row; `missing_input`: no mapped column had a value"
+                  "description": "Export cells: why the push skipped or failed the row, the import's reason (e.g. `unsubscribed`, `noValidContactFields`) or an error code (e.g. a campaign deleted). `duplicate`: the record or lead is already in lemlist or the campaign, or duplicates another row; `rejected`: the target refused the row; `missing_input`: no mapped column had a value. A `permission_denied` cell: the role permission the table's owner (who pays the run) lacks (e.g. `enrichFindEmail`); nothing was spent"
                 }
               }
             }
@@ -12109,6 +12110,10 @@
                 },
                 "credits": {
                   "type": "number"
+                },
+                "refusedPermission": {
+                  "type": "string",
+                  "description": "Set when the table's owner, who pays the run, has no role permission for this column's enrichment (e.g. `enrichFindEmail`): the column is priced 0 and left out of `credits`, its cells will fail with `permission_denied`"
                 }
               }
             }
@@ -13171,6 +13176,96 @@
           }
         }
       },
+      "TableColumnPermissionForbidden": {
+        "description": "The role of the API key's user lacks the **Edit tables** permission (`ENRICHMENT_TABLE_PERMISSION_DENIED`, `details.permission`: `editEnrichmentTables`) or the role permission a column it writes needs (`ENRICHMENT_TABLE_PERMISSION_DENIED`, `details.permission`): `enrichFindEmail`, `enrichFindPhone`, `enrichFindLinkedin` or `enrichVerifyEmail` for a Find email, Find phone, LinkedIn or Verify column; `createContact` for Push to campaign and for Push to lemlist on a contact table, `createCompany` for Push to lemlist on a company table. A column update is checked only when it changes the column's `config` or `condition`, or switches its `autoRun` on (or lifts a pause); a rename or switching `autoRun` off needs no enrich permission. Also answered when the API key has no user attached (no `code`) or the `enrichmentTables` beta is not enabled for your team (`BETA_NOT_ENABLED`). Nothing is written.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "examples": {
+              "permissionDenied": {
+                "summary": "The role lacks editEnrichmentTables",
+                "value": {
+                  "error": "Your role does not allow this action on enrichment tables. Contact your admin to get access.",
+                  "code": "ENRICHMENT_TABLE_PERMISSION_DENIED",
+                  "details": {
+                    "permission": "editEnrichmentTables"
+                  }
+                }
+              },
+              "columnPermissionDenied": {
+                "summary": "The role lacks the right a column needs",
+                "value": {
+                  "error": "Your role lacks the \"Enrich email\" permission (enrichFindEmail). Contact your admin to get access.",
+                  "code": "ENRICHMENT_TABLE_PERMISSION_DENIED",
+                  "details": {
+                    "permission": "enrichFindEmail"
+                  }
+                }
+              },
+              "noOwner": {
+                "summary": "The API key has no user attached",
+                "value": {
+                  "error": "This API key has no owner: writes must have an author"
+                }
+              },
+              "betaNotEnabled": {
+                "summary": "The beta is not enabled",
+                "value": {
+                  "error": "Beta not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TableRunPermissionForbidden": {
+        "description": "The role of the API key's user lacks the **Edit tables** permission (`ENRICHMENT_TABLE_PERMISSION_DENIED`, `details.permission`: `editEnrichmentTables`), or every column to run spends an enrichment the table's owner, who pays the run, has no role permission for (`ENRICHMENT_TABLE_PERMISSION_DENIED`, `details.permission`: the first column's, e.g. `enrichFindEmail`); no run is created. When only some columns are refused, the run starts and their cells fail with `permission_denied`. Also answered when the API key has no user attached (no `code`) or the `enrichmentTables` beta is not enabled for your team (`BETA_NOT_ENABLED`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "examples": {
+              "permissionDenied": {
+                "summary": "The role lacks editEnrichmentTables",
+                "value": {
+                  "error": "Your role does not allow this action on enrichment tables. Contact your admin to get access.",
+                  "code": "ENRICHMENT_TABLE_PERMISSION_DENIED",
+                  "details": {
+                    "permission": "editEnrichmentTables"
+                  }
+                }
+              },
+              "ownerPermissionDenied": {
+                "summary": "The owner lacks the right of every column to run",
+                "value": {
+                  "error": "Your role lacks the \"Enrich email\" permission (enrichFindEmail). Contact your admin to get access.",
+                  "code": "ENRICHMENT_TABLE_PERMISSION_DENIED",
+                  "details": {
+                    "permission": "enrichFindEmail"
+                  }
+                }
+              },
+              "noOwner": {
+                "summary": "The API key has no user attached",
+                "value": {
+                  "error": "This API key has no owner: writes must have an author"
+                }
+              },
+              "betaNotEnabled": {
+                "summary": "The beta is not enabled",
+                "value": {
+                  "error": "Beta not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          }
+        }
+      },
       "TableSignalSourceChildTable": {
         "description": "The table is the linked contact table of a company table, filled by its contacts columns (`ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`)",
         "content": {
@@ -13423,7 +13518,7 @@
             "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/TableForbiddenEdit"
+            "$ref": "#/components/responses/TableColumnPermissionForbidden"
           },
           "404": {
             "description": "A `sources` reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`), or `personaId` is not a persona of your team (`API_PERSONA_NOT_FOUND`)",
@@ -13996,7 +14091,7 @@
             "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/TableForbiddenEdit"
+            "$ref": "#/components/responses/TableColumnPermissionForbidden"
           },
           "404": {
             "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`), or `personaId` is not a persona of your team (`API_PERSONA_NOT_FOUND`)",
@@ -14209,7 +14304,7 @@
             "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/TableForbiddenEdit"
+            "$ref": "#/components/responses/TableColumnPermissionForbidden"
           },
           "404": {
             "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`, `details.ref`), or `personaId` is not a persona of your team (`API_PERSONA_NOT_FOUND`)",
@@ -14862,7 +14957,7 @@
             "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/TableForbiddenEdit"
+            "$ref": "#/components/responses/TableRunPermissionForbidden"
           },
           "404": {
             "description": "No live table with this id (`ENRICHMENT_TABLE_NOT_FOUND`), a column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`), or a row is not in the table (`ENRICHMENT_TABLE_ROW_NOT_FOUND`)",
@@ -15426,7 +15521,7 @@
             "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/TableForbiddenEdit"
+            "$ref": "#/components/responses/TableColumnPermissionForbidden"
           },
           "404": {
             "$ref": "#/components/responses/TableNotFound"

@@ -22,4 +22,6 @@ On a company table, a `sourceContacts` or `suggestContacts` column creates the t
 
 A `lemlistData` column (Pull lemlist data) is added from the app only: sent here, it answers `400` `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`.
 
+A column that needs a role permission the API key's user lacks answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and the permission in `details.permission` (see [Add Table Columns](/api-reference/endpoints/tables/add-table-columns)). The default columns need none.
+
 When a column is refused, nothing is created: fix the column and send the call again.
