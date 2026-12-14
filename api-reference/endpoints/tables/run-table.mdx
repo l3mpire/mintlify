@@ -8,6 +8,8 @@ description: Runs the action and export columns of a table, or estimates their c
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
+Requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. `dryRun: true` needs it too. An API key with no user attached answers `403`.
+
 Runs spend credits; export columns are free but push the rows to lemlist, once their other cells are done. A row already pushed with the same values and config is not pushed again unless `force: true`. Estimate first: the same body with `dryRun: true` answers `200` with the most credits the run can use, and starts nothing.
 
 | Body | Runs |

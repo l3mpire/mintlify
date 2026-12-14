@@ -8,6 +8,8 @@ description: Reads the progress of a table run.
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
+Requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
 Poll every few seconds until `status` is `done` or `failed`, then read the results with [Get Table Rows](/api-reference/endpoints/tables/get-table-rows). Failed and skipped cells show in each row's `states`, with their reason.
 
 A run started by inserted rows has `trigger: auto`: its id is the `autoRunId` of [Add Table Rows](/api-reference/endpoints/tables/add-table-rows).

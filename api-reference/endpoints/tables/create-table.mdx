@@ -8,6 +8,8 @@ description: Creates a table, with its columns in one call.
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
+Requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
 The table starts with the default columns of its `entityType`; `columns` are appended after them, in order. A column's `sources` may name a default column or a column listed before it, by name.
 
 Set `autoRun: true` on an action column (enrichment, AI or formula) to run it by itself on the rows inserted into the table: see [Add Table Rows](/api-reference/endpoints/tables/add-table-rows). On a data column, `autoRun` answers `400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` with `details.fields: ["autoRun"]`.

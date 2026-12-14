@@ -8,6 +8,8 @@ description: Removes a column of a table, with its output columns and their valu
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
+Requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
 A column other columns read cannot be removed: the call answers `409` `ENRICHMENT_TABLE_COLUMN_REFERENCED` with their ids in `details.columnIds`. An output column is removed with its action column only.
 
 Removing the table's last contacts column (`sourceContacts`, `suggestContacts`) also deletes its child contact table, with its contacts.

@@ -8,4 +8,6 @@ description: Removes rows of a table, by id or by search and filters.
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
+Requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
 Send `rowIds` (up to 1,000) **or** `selection`, never both. This cannot be undone.

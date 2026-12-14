@@ -8,6 +8,8 @@ description: Inserts up to 1,000 rows into a table.
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
+Requires the **Import data into tables** permission (`importEnrichmentTableRows`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
 Key each row's values by column name or id. Keys matching no column are dropped and listed in `droppedFields`. Give each row an `externalId` to send the same rows again safely: a row whose `externalId` the table already holds is skipped and listed in `duplicateRows`.
 
 A child contact table (`parentTableId`) is filled by the contacts columns of its company table only: adding rows to it answers `409` `ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`.

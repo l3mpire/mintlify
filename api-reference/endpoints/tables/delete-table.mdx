@@ -8,6 +8,8 @@ description: Deletes a table and all its rows.
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
+Requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
 This cannot be undone.
 
 Deleting a company table also deletes its child contact table (`childTableId`). A child contact table cannot be deleted on its own while a contacts column of its company table fills it: the call answers `409` `ENRICHMENT_TABLE_TABLE_LINKED`. Delete the company table, or its contacts columns, instead.

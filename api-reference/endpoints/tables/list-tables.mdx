@@ -8,6 +8,8 @@ description: Lists the tables of your team, most recently updated first.
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
+Requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
 Tables come without their columns: read one with [Get Table](/api-reference/endpoints/tables/get-table).
 
 A company table with contacts columns names its child contact table in `childTableId`; the child names its company table in `parentTableId`.

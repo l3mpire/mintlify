@@ -8,6 +8,8 @@ description: Reads the signal agents linked to a table, your team's agents and t
   it, the call answers `403` with `BETA_NOT_ENABLED`.
 </Note>
 
+Requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
 A table linked to signal agents gets one row per new signal of its agents. `linkedWatchLists` lists the linked agents: `paused` when an agent is not active, `deleted` once it is gone, with no name nor type left.
 
 `watchLists` lists your team's newest 1,000 signal agents, plus the linked and requested ones older than those, each `eligible` or not for this table. A company table takes every agent; a contact table takes the contact agents and the company agents whose signals carry a contact.
