@@ -1,0 +1,17 @@
+---
+openapi: get /duplicates/merge/{batchId}
+description: Returns where a merge of duplicate groups stands.
+---
+
+The groups of a merge are counted per state:
+
+- `pending`: not merged yet;
+- `merged`: merged into their survivor;
+- `skipped`: left as they were, because the group was gone or no longer a duplicate by its turn;
+- `failed`: the merge of the group failed.
+
+`done` is `true` once no group is pending. A merge is forgotten 30 days after it ended: its id then answers `404`.
+
+<Warning>
+This endpoint is in closed beta. It answers `403` with the code `BETA_NOT_ENABLED` unless the duplicates beta is enabled for your team.
+</Warning>
