@@ -14,4 +14,14 @@ Requires the **Edit tables** permission (`editEnrichmentTables`) on the role of 
 
 Send `dryRun: true` first: it counts what the push would create, update and skip, writing nothing. Either way the push runs in the background: the call answers `202`, then poll [Get Table Push](/api-reference/endpoints/tables/get-table-push) until `status` is `done` or `failed`. A push whose process died resumes automatically from its last page; after 3 tries it ends `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`. Rows already pushed stay, and a resumed page's counts may be added twice.
 
+## Owner and rights
+
+A push runs as the table's owner (`owner`) and is billed to them, whoever starts it. While the table's `ownerStatus` is `invalid`, a push, dry runs included, answers `409` `ENRICHMENT_TABLE_OWNER_INVALID`: set a new owner with [Update Table Owner](/api-reference/endpoints/tables/update-table-owner). A push already running when its owner turns invalid is held, not failed, and resumes from its last page once a valid owner is set.
+
+The push checks both the API key's user and the table's owner:
+
+- Each must be allowed to fill the list when it is an exclusion list (the **Edit rules of engagement** permission, `editRulesOfEngagement`), otherwise `403` `RULES_OF_ENGAGEMENT_EXCLUSION_LISTS_LIST_EDIT_DENIED`.
+- Each must see the campaign, otherwise `404` `CAMPAIGN_HIDDEN`.
+- The API key's user also needs the right to create what the push makes: **Create companies** (`createCompany`) from a company table, **Create contacts** (`createContact`) from a contact table, a campaign push included. Otherwise the call answers `403` `ENRICHMENT_TABLE_PERMISSION_DENIED` with `details.permission`.
+
 Every push, dry runs included, counts against the bulk rate limit: 10 calls per 10 seconds per team.

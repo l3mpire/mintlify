@@ -16,8 +16,9 @@ A child contact table (`parentTableId`) is filled by the contacts columns of its
 
 ## Auto run
 
-When the table has auto run columns (`autoRun: true`), the inserted rows holding a value start them on those rows, billed to the API key's user. The call answers `autoRunId`: follow it with [Get Table Run](/api-reference/endpoints/tables/get-table-run) like any run. Rows already in the table are not run.
+When the table has auto run columns (`autoRun: true`), the inserted rows holding a value start them on those rows, billed to the table's owner (`owner`). The call answers `autoRunId`: follow it with [Get Table Run](/api-reference/endpoints/tables/get-table-run) like any run. Rows already in the table are not run.
 
+- While the table's `ownerStatus` is `invalid`, the rows are still inserted and their auto run waits until a valid owner is set with [Update Table Owner](/api-reference/endpoints/tables/update-table-owner).
 - The run targets the auto run columns at insert time. A column switched off afterwards starts no new cell; one switched on afterwards does not join.
 - A cell whose input column is empty ends `skipped` (`missing_input`), and so does an AI cell whose prompt variables are all empty.
 - A cell whose row does not meet the column's run `condition` ends `skipped` (`condition_not_met`): see [Run condition](/api-reference/endpoints/tables/run-table#run-condition).

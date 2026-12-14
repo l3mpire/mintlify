@@ -12,4 +12,6 @@ Requires the **View tables** permission (`viewEnrichmentTables`) on the role of 
 
 Tables come without their columns: read one with [Get Table](/api-reference/endpoints/tables/get-table).
 
+Each table names its `owner`, who its runs and pushes are billed to, and `ownerStatus`: `invalid` when the owner left your team or can no longer edit tables, in which case the table's runs and pushes wait for a new owner ([Update Table Owner](/api-reference/endpoints/tables/update-table-owner)).
+
 A company table with contacts columns names its child contact table in `childTableId`; the child names its company table in `parentTableId`.

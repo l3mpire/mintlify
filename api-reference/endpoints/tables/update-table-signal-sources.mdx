@@ -16,6 +16,6 @@ A signal fills the table's default columns on its own: first and last name, Link
 
 Send `importExisting: true` to also insert the existing signals of the agents this call adds; agents already linked are not imported again. The import runs in the background.
 
-An agent kept from the current link keeps who linked it; an agent added is linked by the API key's user. The auto run of an agent's rows bills the user who linked it while in the team. A linked agent since deleted is dropped; when none is left, the table is unlinked.
+An agent kept from the current link keeps who linked it; an agent added is linked by the API key's user. The auto run of an agent's rows is billed to the table's owner (`owner`). A linked agent since deleted is dropped; when none is left, the table is unlinked.
 
 The API key's user also needs the **Manage signal agents** permission, otherwise the call answers `403` with `ENRICHMENT_TABLE_SIGNAL_SOURCE_PERMISSION_DENIED`. Once the table is full, new signals are dropped and the table's creator and linkers are notified.

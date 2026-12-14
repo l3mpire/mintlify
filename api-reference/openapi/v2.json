@@ -18,7 +18,7 @@
   "tags": [
     {
       "name": "Tables",
-      "description": "Spreadsheet-like tables of contacts or companies whose columns find emails and phones, call AI, compute formulas and enrich firmographics, row by row.\n\nBuild a table end to end with the API: create it, add rows and columns, run its action columns, read the rows, then push them to your contacts, companies or a campaign. A column is named by its id or its name.\n\n**Beta**: every endpoint requires the `enrichmentTables` beta on your team (`403 BETA_NOT_ENABLED` otherwise). Runs and pushes are asynchronous: start one, then poll its GET endpoint until it ends. Runs spend credits: estimate first with `dryRun: true`."
+      "description": "Spreadsheet-like tables of contacts or companies whose columns find emails and phones, call AI, compute formulas and enrich firmographics, row by row.\n\nBuild a table end to end with the API: create it, add rows and columns, run its action columns, read the rows, then push them to your contacts, companies or a campaign. A column is named by its id or its name.\n\n**Beta**: every endpoint requires the `enrichmentTables` beta on your team (`403 BETA_NOT_ENABLED` otherwise). Runs and pushes are asynchronous: start one, then poll its GET endpoint until it ends. Runs spend credits: estimate first with `dryRun: true`. Every run and push of a table is billed to the table's owner (`owner`), whoever starts it."
     },
     {
       "name": "Enrichment Providers",
@@ -10449,7 +10449,7 @@
           "details": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Extra facts for some codes: `path` (the invalid parameter) for `ROUTE_BAD_REQUEST`; `ref` and `columnIds` for `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`; `ref` for `ENRICHMENT_TABLE_COLUMN_NOT_FOUND`; `fields` for `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`; `errors` (`code`, `message`, `start`, `end`) for `ENRICHMENT_TABLE_FORMULA_INVALID`; `cycle` (column ids) for `ENRICHMENT_TABLE_COLUMN_CYCLE`; `columnIds` for `ENRICHMENT_TABLE_COLUMN_REFERENCED`; `names` for `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`; `target` and `entityType` for `ENRICHMENT_TABLE_PUSH_TARGET_MISMATCH`; `droppedFields` for `ENRICHMENT_TABLE_ROWS_PAYLOAD_EMPTY`; `invalidRows` and `droppedFields` for `ENRICHMENT_TABLE_ROWS_NO_VALID_ROW`; `permission` (`viewEnrichmentTables`, `importEnrichmentTableRows` or `editEnrichmentTables`) for `ENRICHMENT_TABLE_PERMISSION_DENIED`."
+            "description": "Extra facts for some codes: `path` (the invalid parameter) for `ROUTE_BAD_REQUEST`; `ref` and `columnIds` for `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`; `ref` for `ENRICHMENT_TABLE_COLUMN_NOT_FOUND`; `fields` for `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`; `errors` (`code`, `message`, `start`, `end`) for `ENRICHMENT_TABLE_FORMULA_INVALID`; `cycle` (column ids) for `ENRICHMENT_TABLE_COLUMN_CYCLE`; `columnIds` for `ENRICHMENT_TABLE_COLUMN_REFERENCED`; `names` for `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`; `target` and `entityType` for `ENRICHMENT_TABLE_PUSH_TARGET_MISMATCH`; `droppedFields` for `ENRICHMENT_TABLE_ROWS_PAYLOAD_EMPTY`; `invalidRows` and `droppedFields` for `ENRICHMENT_TABLE_ROWS_NO_VALID_ROW`; `permission` (`viewEnrichmentTables`, `importEnrichmentTableRows`, `editEnrichmentTables`, or `createCompany` / `createContact` on a push) for `ENRICHMENT_TABLE_PERMISSION_DENIED`."
           }
         }
       },
@@ -10538,6 +10538,8 @@
           "name",
           "entityType",
           "rowCount",
+          "owner",
+          "ownerStatus",
           "createdAt",
           "updatedAt"
         ],
@@ -10563,6 +10565,12 @@
             "type": "string",
             "description": "Present on a company table with a child contact table only: the id of the contact table its contacts columns (`sourceContacts`, `suggestContacts`) fill"
           },
+          "owner": {
+            "$ref": "#/components/schemas/TableOwner"
+          },
+          "ownerStatus": {
+            "$ref": "#/components/schemas/TableOwnerStatus"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -10572,6 +10580,32 @@
             "format": "date-time"
           }
         }
+      },
+      "TableOwner": {
+        "type": "object",
+        "description": "The team member every run and push of the table is billed to, whoever starts it: runs, auto runs of inserted rows (REST, webhook, CSV, lists, signal agents…), export columns and pushes. The table's creator at first; the user duplicating a table owns the copy. A child contact table (`parentTableId`) always has its company table's owner. Change it with [Update Table Owner](/api-reference/endpoints/tables/update-table-owner).",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "User id of the owner"
+          },
+          "name": {
+            "type": "string",
+            "description": "First and last name of the owner; `No name` when the user no longer exists"
+          }
+        }
+      },
+      "TableOwnerStatus": {
+        "type": "string",
+        "description": "`valid`: the owner is still in the team and may edit tables (the **Edit tables** permission; admins hold it). `invalid`: the owner left the team or lost that permission. The table stays readable and editable and still accepts rows, but [Run Table](/api-reference/endpoints/tables/run-table) and [Push Table Rows](/api-reference/endpoints/tables/push-table-rows) answer `409 ENRICHMENT_TABLE_OWNER_INVALID`, and its runs, auto runs and pushes wait, a push already running included (held, not failed). They resume on their own once a valid owner is set with [Update Table Owner](/api-reference/endpoints/tables/update-table-owner), or once the owner may edit tables again.",
+        "enum": [
+          "valid",
+          "invalid"
+        ]
       },
       "TableColumnOutput": {
         "type": "object",
@@ -11103,6 +11137,8 @@
           "name",
           "entityType",
           "rowCount",
+          "owner",
+          "ownerStatus",
           "columns"
         ],
         "properties": {
@@ -11126,6 +11162,12 @@
           "childTableId": {
             "type": "string",
             "description": "Present on a company table with a child contact table only: the id of the contact table its contacts columns (`sourceContacts`, `suggestContacts`) fill"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/TableOwner"
+          },
+          "ownerStatus": {
+            "$ref": "#/components/schemas/TableOwnerStatus"
           },
           "columns": {
             "type": "array",
@@ -11481,6 +11523,19 @@
             "items": {
               "$ref": "#/components/schemas/TableColumnInput"
             }
+          }
+        }
+      },
+      "TableUpdateOwnerRequest": {
+        "type": "object",
+        "required": [
+          "ownerId"
+        ],
+        "properties": {
+          "ownerId": {
+            "type": "string",
+            "description": "User id of the new owner: a member of your team with the **Edit tables** permission. A non-admin may only send their own user id.",
+            "example": "usr_Z4x8C2v6B0n3M7k1L"
           }
         }
       },
@@ -13102,6 +13157,20 @@
           }
         }
       },
+      "TableOwnerInvalid": {
+        "description": "The table's owner left your team or lacks the **Edit tables** permission (`ownerStatus: invalid`, `ENRICHMENT_TABLE_OWNER_INVALID`): set a new owner with [Update Table Owner](/api-reference/endpoints/tables/update-table-owner)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TableError"
+            },
+            "example": {
+              "error": "The owner of this table left the team or can no longer edit enrichment tables. Set a new owner to run it.",
+              "code": "ENRICHMENT_TABLE_OWNER_INVALID"
+            }
+          }
+        }
+      },
       "TableSignalSourceChildTable": {
         "description": "The table is the linked contact table of a company table, filled by its contacts columns (`ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`)",
         "content": {
@@ -13122,7 +13191,7 @@
     "/v2/tables": {
       "get": {
         "summary": "List Tables",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nLists the live tables of your team, most recently updated first, without their columns. Read one with [Get Table](/api-reference/endpoints/tables/get-table).\n\nA company table whose contacts columns (`sourceContacts`, `suggestContacts`) fill a child contact table names it in `childTableId`; the child names its company table in `parentTableId`.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nLists the live tables of your team, most recently updated first, without their columns. Read one with [Get Table](/api-reference/endpoints/tables/get-table).\n\nEach table names its `owner`, who its runs and pushes are billed to, and `ownerStatus`: `invalid` when the owner left your team or can no longer edit tables, in which case the table's runs and pushes wait for a new owner.\n\nA company table whose contacts columns (`sourceContacts`, `suggestContacts`) fill a child contact table names it in `childTableId`; the child names its company table in `parentTableId`.",
         "operationId": "listTables",
         "tags": [
           "Tables"
@@ -13143,6 +13212,11 @@
                         "name": "Acme leads",
                         "entityType": "contact",
                         "rowCount": 2,
+                        "owner": {
+                          "id": "usr_Q7w3E9r1T5y2U8i4O",
+                          "name": "John Doe"
+                        },
+                        "ownerStatus": "valid",
                         "createdAt": "2026-11-02T09:30:00.000Z",
                         "updatedAt": "2026-11-28T16:12:00.000Z"
                       },
@@ -13152,6 +13226,11 @@
                         "entityType": "company",
                         "rowCount": 3,
                         "childTableId": "etb_A1b2C3d4E5f6G7h8q",
+                        "owner": {
+                          "id": "usr_Z4x8C2v6B0n3M7k1L",
+                          "name": "Jane Smith"
+                        },
+                        "ownerStatus": "invalid",
                         "createdAt": "2026-11-03T10:00:00.000Z",
                         "updatedAt": "2026-11-27T11:45:00.000Z"
                       },
@@ -13161,6 +13240,11 @@
                         "entityType": "contact",
                         "rowCount": 8,
                         "parentTableId": "etb_A1b2C3d4E5f6G7h8p",
+                        "owner": {
+                          "id": "usr_Z4x8C2v6B0n3M7k1L",
+                          "name": "Jane Smith"
+                        },
+                        "ownerStatus": "invalid",
                         "createdAt": "2026-11-03T10:05:00.000Z",
                         "updatedAt": "2026-11-27T11:40:00.000Z"
                       }
@@ -13183,7 +13267,7 @@
       },
       "post": {
         "summary": "Create Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nCreates a table with the default columns of its entity type, then appends `columns` in order. A column's `sources` may name a default column or a column listed before it. When a column is refused, no table is created. An action column sent with `autoRun: true` runs by itself on the rows inserted into the table ([Add Table Rows](/api-reference/endpoints/tables/add-table-rows)). An action column sent with a `condition` runs only on the rows that make it true ([Run Table](/api-reference/endpoints/tables/run-table)). A `sourceContacts` or `suggestContacts` column, on a company table, creates its child contact table ([Contacts columns](/api-reference/endpoints/tables/add-table-columns#contacts-columns)).\n\nA team holds at most 200 tables, child contact tables included, a table at most 175 columns and 100,000 rows.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nCreates a table with the default columns of its entity type, then appends `columns` in order. A column's `sources` may name a default column or a column listed before it. When a column is refused, no table is created. An action column sent with `autoRun: true` runs by itself on the rows inserted into the table ([Add Table Rows](/api-reference/endpoints/tables/add-table-rows)). An action column sent with a `condition` runs only on the rows that make it true ([Run Table](/api-reference/endpoints/tables/run-table)). A `sourceContacts` or `suggestContacts` column, on a company table, creates its child contact table ([Contacts columns](/api-reference/endpoints/tables/add-table-columns#contacts-columns)).\n\nThe API key's user owns the table: its runs and pushes are billed to them until [Update Table Owner](/api-reference/endpoints/tables/update-table-owner) hands it to another member.\n\nA team holds at most 200 tables, child contact tables included, a table at most 175 columns and 100,000 rows.",
         "operationId": "createTable",
         "tags": [
           "Tables"
@@ -13232,6 +13316,11 @@
                     "name": "Acme leads",
                     "entityType": "contact",
                     "rowCount": 0,
+                    "owner": {
+                      "id": "usr_Q7w3E9r1T5y2U8i4O",
+                      "name": "John Doe"
+                    },
+                    "ownerStatus": "valid",
                     "columns": [
                       {
                         "id": "col_A1b2C3d4E5f6G7h01",
@@ -13388,7 +13477,7 @@
       ],
       "get": {
         "summary": "Get Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nReads a table with its columns in display order, their config and their stats. Action columns list their output columns under `outputs`, and carry `autoRun` (plus `autoRunPause` once auto run was switched off for failing) and their run `condition` when they have one, with column names in its references.\n\nA company table whose contacts columns fill a child contact table carries its id in `childTableId`; the child carries its company table's id in `parentTableId`.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nReads a table with its columns in display order, their config and their stats. Action columns list their output columns under `outputs`, and carry `autoRun` (plus `autoRunPause` once auto run was switched off for failing) and their run `condition` when they have one, with column names in its references.\n\nA company table whose contacts columns fill a child contact table carries its id in `childTableId`; the child carries its company table's id in `parentTableId`.\n\n`owner` is who the table's runs and pushes are billed to; `ownerStatus` is `invalid` when the owner left your team or can no longer edit tables, in which case runs and pushes wait for a new owner ([Update Table Owner](/api-reference/endpoints/tables/update-table-owner)).",
         "operationId": "getTable",
         "tags": [
           "Tables"
@@ -13407,6 +13496,11 @@
                     "name": "Acme leads",
                     "entityType": "contact",
                     "rowCount": 2,
+                    "owner": {
+                      "id": "usr_Q7w3E9r1T5y2U8i4O",
+                      "name": "John Doe"
+                    },
+                    "ownerStatus": "valid",
                     "columns": [
                       {
                         "id": "col_A1b2C3d4E5f6G7h01",
@@ -13590,6 +13684,128 @@
             "$ref": "#/components/responses/TableInternalError"
           }
         }
+      },
+      "patch": {
+        "summary": "Update Table Owner",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`; the rules below decide who may name whom. An API key with no user attached is refused with `403`.\n\nHands a table to a new owner, who every run and push of the table is billed to from then on, whoever starts it, auto runs included. The runs and pushes not finished yet are billed to the new owner too. A company table's child contact table (`childTableId`) follows along. Answers the whole table, like [Get Table](/api-reference/endpoints/tables/get-table).\n\nAn admin may name any team member who may edit tables (the **Edit tables** permission). A member with that permission may only name themselves. Anyone else, a member naming someone else, or a call on a child contact table (`parentTableId`) answers `403 ENRICHMENT_TABLE_OWNER_TRANSFER_NOT_ALLOWED`; change the company table's owner instead. A new owner out of the team or without that permission answers `409 ENRICHMENT_TABLE_OWNER_INVALID`. Naming the current owner again hands its child contact table and the unfinished runs and pushes of both to them again.\n\nWhile a table's `ownerStatus` is `invalid`, its runs, auto runs and pushes wait; setting a valid owner resumes them at once, pushes from their last page. Setting an owner also resumes the table's jobs waiting for credits; they wait again while credits are still short.",
+        "operationId": "updateTableOwner",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableUpdateOwnerRequest"
+              },
+              "example": {
+                "ownerId": "usr_Z4x8C2v6B0n3M7k1L"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success: the table with its new owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "etb_A1b2C3d4E5f6G7h8i",
+                    "name": "Acme leads",
+                    "entityType": "contact",
+                    "rowCount": 2,
+                    "owner": {
+                      "id": "usr_Z4x8C2v6B0n3M7k1L",
+                      "name": "Jane Smith"
+                    },
+                    "ownerStatus": "valid",
+                    "columns": [
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h01",
+                        "name": "First name",
+                        "type": "text",
+                        "role": "firstName",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      },
+                      {
+                        "id": "col_A1b2C3d4E5f6G7h03",
+                        "name": "Company domain",
+                        "type": "text",
+                        "role": "companyDomain",
+                        "stats": {
+                          "filled": 2,
+                          "byStatus": {}
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id in the path, or `ownerId` missing or not a user id (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "ownerId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "description": "The `enrichmentTables` beta is not enabled for your team (`BETA_NOT_ENABLED`), the API key has no user attached (no `code`), the role of the API key's user lacks the **View tables** permission (`ENRICHMENT_TABLE_PERMISSION_DENIED`, `details.permission`: `viewEnrichmentTables`), or the API key's user may not make this change: not an admin and naming someone else or lacking the **Edit tables** permission, or the table is a child contact table (`ENRICHMENT_TABLE_OWNER_TRANSFER_NOT_ALLOWED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Only an admin can make another member owner of this table. You can only become owner yourself.",
+                  "code": "ENRICHMENT_TABLE_OWNER_TRANSFER_NOT_ALLOWED"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "409": {
+            "description": "The new owner is not in your team or lacks the **Edit tables** permission (`ENRICHMENT_TABLE_OWNER_INVALID`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "The owner of this table left the team or can no longer edit enrichment tables. Set a new owner to run it.",
+                  "code": "ENRICHMENT_TABLE_OWNER_INVALID"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
       }
     },
     "/v2/tables/{tableId}/columns": {
@@ -13668,6 +13884,11 @@
                     "name": "Acme leads",
                     "entityType": "contact",
                     "rowCount": 2,
+                    "owner": {
+                      "id": "usr_Q7w3E9r1T5y2U8i4O",
+                      "name": "John Doe"
+                    },
+                    "ownerStatus": "valid",
                     "columns": [
                       {
                         "id": "col_A1b2C3d4E5f6G7h01",
@@ -13876,6 +14097,11 @@
                     "name": "Acme leads",
                     "entityType": "contact",
                     "rowCount": 2,
+                    "owner": {
+                      "id": "usr_Q7w3E9r1T5y2U8i4O",
+                      "name": "John Doe"
+                    },
+                    "ownerStatus": "valid",
                     "columns": [
                       {
                         "id": "col_A1b2C3d4E5f6G7h01",
@@ -14042,6 +14268,11 @@
                     "name": "Acme leads",
                     "entityType": "contact",
                     "rowCount": 2,
+                    "owner": {
+                      "id": "usr_Q7w3E9r1T5y2U8i4O",
+                      "name": "John Doe"
+                    },
+                    "ownerStatus": "valid",
                     "columns": [
                       {
                         "id": "col_A1b2C3d4E5f6G7h01",
@@ -14342,7 +14573,7 @@
       },
       "post": {
         "summary": "Add Table Rows",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Import data into tables** permission (`importEnrichmentTableRows`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nInserts 1 to 1,000 rows, each an object of values keyed by column name or id; a name shared by several columns is refused, use the id. Values are checked against their column type; keys matching no column are dropped and listed in `droppedFields`. A top-level `externalId` skips a row the table already holds.\n\nThe inserted rows holding a value start the table's auto run columns (`autoRun: true`) on them, billed to the API key's user: the call answers `autoRunId`, to follow with [Get Table Run](/api-reference/endpoints/tables/get-table-run). The run targets the auto run columns at insert time: a column switched off afterwards starts no new cell, one switched on afterwards does not join. A cell whose input column is empty ends `skipped` (`missing_input`), and so does an AI cell whose prompt variables are all empty. When the run ends, a column with at least 20 executed cells, more than half of them failed for a technical reason (`provider_error`, `dispatch_failed`), is switched off and gets `autoRunPause`.\n\nAt most 150 calls per minute per team; a table holds at most 100,000 rows.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Import data into tables** permission (`importEnrichmentTableRows`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nInserts 1 to 1,000 rows, each an object of values keyed by column name or id; a name shared by several columns is refused, use the id. Values are checked against their column type; keys matching no column are dropped and listed in `droppedFields`. A top-level `externalId` skips a row the table already holds.\n\nThe inserted rows holding a value start the table's auto run columns (`autoRun: true`) on them, billed to the table's owner (`owner`): the call answers `autoRunId`, to follow with [Get Table Run](/api-reference/endpoints/tables/get-table-run). The run targets the auto run columns at insert time: a column switched off afterwards starts no new cell, one switched on afterwards does not join. A cell whose input column is empty ends `skipped` (`missing_input`), and so does an AI cell whose prompt variables are all empty. When the run ends, a column with at least 20 executed cells, more than half of them failed for a technical reason (`provider_error`, `dispatch_failed`), is switched off and gets `autoRunPause`. While the table's `ownerStatus` is `invalid`, the rows are still inserted and their auto run waits until a valid owner is set.\n\nAt most 150 calls per minute per team; a table holds at most 100,000 rows.",
         "operationId": "addTableRows",
         "tags": [
           "Tables"
@@ -14550,7 +14781,7 @@
       ],
       "post": {
         "summary": "Run Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. `dryRun: true` needs it too. An API key with no user attached is refused with `403`.\n\nRuns the action columns of a table (enrichments, AI, formulas, contacts) on its rows. Runs spend credits: send `dryRun: true` first to get the most credits the run can use, without starting it.\n\nWithout `dryRun`, the run starts in the background and the call answers `202` at once with its `runId`: poll [Get Table Run](/api-reference/endpoints/tables/get-table-run) until `status` is `done` or `failed`, then read the rows. Cells already `done` are skipped unless `force` is set. A run cannot be cancelled.\n\nA column with a run `condition` runs only on the rows that make it true, `force` included: on the other rows, and where the condition errors, its cell ends `skipped` with reason `condition_not_met` and uses no credits. The condition is not evaluated again when the columns it reads change later. Running a single cell from the app ignores it.\n\nA `sourceContacts` column uses no credits: each company row it runs on spends one search of your team's daily People Database search quota; once the quota is spent, its cells wait and are retried later. A `suggestContacts` column costs 1 credit per company row; while your credits or the daily limit of AI buying committee runs refuse it, its cells wait and resume on their own. See [Contacts columns](/api-reference/endpoints/tables/run-table#contacts-columns).\n\nEvery run except one naming a single row counts against the bulk rate limit (10 calls per 10 seconds per team).",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. `dryRun: true` needs it too. An API key with no user attached is refused with `403`.\n\nRuns the action columns of a table (enrichments, AI, formulas, contacts) on its rows. Runs spend credits: send `dryRun: true` first to get the most credits the run can use, without starting it.\n\nA run is billed to the table's owner (`owner`), whoever starts it. While the table's `ownerStatus` is `invalid` (its owner left your team or can no longer edit tables), a run answers `409 ENRICHMENT_TABLE_OWNER_INVALID`, `dryRun` excepted: set a new owner with [Update Table Owner](/api-reference/endpoints/tables/update-table-owner).\n\nWithout `dryRun`, the run starts in the background and the call answers `202` at once with its `runId`: poll [Get Table Run](/api-reference/endpoints/tables/get-table-run) until `status` is `done` or `failed`, then read the rows. Cells already `done` are skipped unless `force` is set. A run cannot be cancelled.\n\nA column with a run `condition` runs only on the rows that make it true, `force` included: on the other rows, and where the condition errors, its cell ends `skipped` with reason `condition_not_met` and uses no credits. The condition is not evaluated again when the columns it reads change later. Running a single cell from the app ignores it.\n\nA `sourceContacts` column uses no credits: each company row it runs on spends one search of your team's daily People Database search quota; once the quota is spent, its cells wait and are retried later. A `suggestContacts` column costs 1 credit per company row; while your credits or the daily limit of AI buying committee runs refuse it, its cells wait and resume on their own. See [Contacts columns](/api-reference/endpoints/tables/run-table#contacts-columns).\n\nEvery run except one naming a single row counts against the bulk rate limit (10 calls per 10 seconds per team).",
         "operationId": "runTable",
         "tags": [
           "Tables"
@@ -14646,6 +14877,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "$ref": "#/components/responses/TableOwnerInvalid"
           },
           "422": {
             "description": "A `suggestContacts` column to run cannot run for your team: its AI Context Center is not set up (`ABS_CONTACT_SOURCING_NO_AI_CONTEXT`) or its buying committee could not be built (`ABS_CONTACT_SOURCING_NO_BUYING_COMMITTEE`). Not checked on `dryRun`.",
@@ -14788,7 +15022,7 @@
       ],
       "post": {
         "summary": "Push Table Rows",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. `dryRun: true` needs it too. An API key with no user attached is refused with `403`.\n\nPushes rows to your contacts (a contact table), your companies (a company table), or a campaign as leads (a contact table), mapping each column to a field.\n\nThe push runs in the background: the call answers `202` with the push, `running`. Poll [Get Table Push](/api-reference/endpoints/tables/get-table-push) until `status` is `done` or `failed`. Send `dryRun: true` first to count what the push would create, update and skip, writing nothing.\n\nA push whose process died resumes automatically from its last page; after 3 tries it ends `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`. Rows already pushed stay, and a resumed page's counts may be added twice.\n\nEvery push, dry runs included, counts against the bulk rate limit (10 calls per 10 seconds per team).",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. `dryRun: true` needs it too. An API key with no user attached is refused with `403`.\n\nPushes rows to your contacts (a contact table), your companies (a company table), or a campaign as leads (a contact table), mapping each column to a field.\n\nThe push runs in the background: the call answers `202` with the push, `running`. Poll [Get Table Push](/api-reference/endpoints/tables/get-table-push) until `status` is `done` or `failed`. Send `dryRun: true` first to count what the push would create, update and skip, writing nothing.\n\nA push runs as the table's owner (`owner`) and is billed to them, whoever starts it. While the table's `ownerStatus` is `invalid`, a push, dry runs included, answers `409 ENRICHMENT_TABLE_OWNER_INVALID`; a push already running when its owner turns invalid is held, not failed, and resumes from its last page once a valid owner is set.\n\nThe push checks both the API key's user and the table's owner: each must be allowed to fill the list when it is an exclusion list (the **Edit rules of engagement** permission, `editRulesOfEngagement`, otherwise `403 RULES_OF_ENGAGEMENT_EXCLUSION_LISTS_LIST_EDIT_DENIED`), and each must see the campaign (`404 CAMPAIGN_HIDDEN` otherwise). The API key's user also needs the right to create what the push makes: **Create companies** (`createCompany`) from a company table, **Create contacts** (`createContact`) from a contact table, a campaign push included; otherwise `403 ENRICHMENT_TABLE_PERMISSION_DENIED` with `details.permission`.\n\nA push whose process died resumes automatically from its last page; after 3 tries it ends `failed` with `ENRICHMENT_TABLE_PUSH_STALLED`. Rows already pushed stay, and a resumed page's counts may be added twice.\n\nEvery push, dry runs included, counts against the bulk rate limit (10 calls per 10 seconds per team).",
         "operationId": "pushTableRows",
         "tags": [
           "Tables"
@@ -14871,10 +15105,59 @@
             "$ref": "#/components/responses/TableUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/TableForbiddenEdit"
+            "description": "The role of the API key's user lacks the **Edit tables** permission (`ENRICHMENT_TABLE_PERMISSION_DENIED`, `details.permission`: `editEnrichmentTables`) or the right to create what the push makes (`ENRICHMENT_TABLE_PERMISSION_DENIED`, `details.permission`: `createCompany` from a company table, `createContact` from a contact table); the list is an exclusion list that the API key's user or the table's owner may not fill (`RULES_OF_ENGAGEMENT_EXCLUSION_LISTS_LIST_EDIT_DENIED`); the API key has no user attached (no `code`); or the `enrichmentTables` beta is not enabled for your team (`BETA_NOT_ENABLED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "examples": {
+                  "permissionDenied": {
+                    "summary": "The role lacks editEnrichmentTables",
+                    "value": {
+                      "error": "Your role does not allow this action on enrichment tables. Contact your admin to get access.",
+                      "code": "ENRICHMENT_TABLE_PERMISSION_DENIED",
+                      "details": {
+                        "permission": "editEnrichmentTables"
+                      }
+                    }
+                  },
+                  "createDenied": {
+                    "summary": "The role may not create the pushed contacts",
+                    "value": {
+                      "error": "Your role lacks the \"Create contacts\" permission (createContact). Contact your admin to get access.",
+                      "code": "ENRICHMENT_TABLE_PERMISSION_DENIED",
+                      "details": {
+                        "permission": "createContact"
+                      }
+                    }
+                  },
+                  "exclusionListDenied": {
+                    "summary": "The API key's user or the table's owner may not fill the exclusion list",
+                    "value": {
+                      "error": "An exclusion list of the rules of engagement can gain or lose members only with the \"Edit rules of engagement\" permission. Ask a team admin",
+                      "code": "RULES_OF_ENGAGEMENT_EXCLUSION_LISTS_LIST_EDIT_DENIED"
+                    }
+                  },
+                  "noOwner": {
+                    "summary": "The API key has no user attached",
+                    "value": {
+                      "error": "This API key has no owner: writes must have an author"
+                    }
+                  },
+                  "betaNotEnabled": {
+                    "summary": "The beta is not enabled",
+                    "value": {
+                      "error": "Beta not enabled",
+                      "code": "BETA_NOT_ENABLED"
+                    }
+                  }
+                }
+              }
+            }
           },
           "404": {
-            "description": "No live table with this id (`ENRICHMENT_TABLE_NOT_FOUND`), a mapped column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`), the list is not your team's (`ENRICHMENT_TABLE_LIST_NOT_FOUND`), or the campaign is unknown, deleted or hidden from the API key's user (`CAMPAIGN_UNKNOWN`, `CAMPAIGN_DELETED`, `CAMPAIGN_HIDDEN`)",
+            "description": "No live table with this id (`ENRICHMENT_TABLE_NOT_FOUND`), a mapped column reference matches no column (`ENRICHMENT_TABLE_COLUMN_NOT_FOUND`), the list is not your team's (`ENRICHMENT_TABLE_LIST_NOT_FOUND`), or the campaign is unknown, deleted or hidden from the API key's user or from the table's owner (`CAMPAIGN_UNKNOWN`, `CAMPAIGN_DELETED`, `CAMPAIGN_HIDDEN`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14886,6 +15169,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "$ref": "#/components/responses/TableOwnerInvalid"
           },
           "429": {
             "$ref": "#/components/responses/TableRateLimited"
@@ -15016,7 +15302,7 @@
       ],
       "post": {
         "summary": "Duplicate Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nCreates a new table named after the table with ` (copy)` appended, or ` (copy 2)`, ` (copy 3)`… when your team already has a table with that name, with the same columns, their config, auto run and run conditions. Rows are not copied, export columns start with `autoRun: false`, and the copy has no webhook and is linked to no signal agent. When the table's contacts columns fill a linked contact table, that table is copied too; a linked contact table duplicated on its own gives a standalone contact table. No body.\n\nA team holds at most 200 tables, the copied linked table included.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nCreates a new table named after the table with ` (copy)` appended, or ` (copy 2)`, ` (copy 3)`… when your team already has a table with that name, with the same columns, their config, auto run and run conditions. Rows are not copied, export columns start with `autoRun: false`, and the copy has no webhook and is linked to no signal agent. When the table's contacts columns fill a linked contact table, that table is copied too; a linked contact table duplicated on its own gives a standalone contact table. The API key's user owns the copy, and the copied linked contact table. No body.\n\nA team holds at most 200 tables, the copied linked table included.",
         "operationId": "duplicateTable",
         "tags": [
           "Tables"
@@ -15035,6 +15321,11 @@
                     "name": "Acme leads (copy)",
                     "entityType": "contact",
                     "rowCount": 0,
+                    "owner": {
+                      "id": "usr_Q7w3E9r1T5y2U8i4O",
+                      "name": "John Doe"
+                    },
+                    "ownerStatus": "valid",
                     "columns": [
                       {
                         "id": "col_J9k8L7m6N5p4Q3r01",
@@ -15330,7 +15621,7 @@
       },
       "put": {
         "summary": "Update Table Signal Sources",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. The **Manage signal agents** permission is also required. An API key with no user attached is refused with `403`.\n\nLinks the table to signal agents, replacing its current link and mapping. From then on, each new signal of a linked agent becomes a row of the table and starts its auto run. A signal updated or deleted later never changes its row.\n\nA signal fills the table's default columns on its own: first and last name, LinkedIn URL, company, job title, email and phone on a contact table; company name, domain, industry and LinkedIn URL on a company table. `fieldColumns` sends a signal field, among the `fields` of [Get Table Signal Sources](/api-reference/endpoints/tables/get-table-signal-sources), to a data column of the table that is not a default column, named by its id, each column once. Signals never add a column.\n\n`importExisting: true` also inserts, in the background, the existing signals of the agents this call adds, never those already linked.\n\nAn agent kept from the current link keeps who linked it; an agent added is linked by the API key's user. The auto run of an agent's rows bills the user who linked it while in the team. A linked agent since deleted is dropped; when none is left, the table is unlinked.\n\nRequires the **Manage signal agents** permission. A table takes 20 agents at most. Once the table is full, new signals are dropped and its creator and linkers are notified.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. The **Manage signal agents** permission is also required. An API key with no user attached is refused with `403`.\n\nLinks the table to signal agents, replacing its current link and mapping. From then on, each new signal of a linked agent becomes a row of the table and starts its auto run. A signal updated or deleted later never changes its row.\n\nA signal fills the table's default columns on its own: first and last name, LinkedIn URL, company, job title, email and phone on a contact table; company name, domain, industry and LinkedIn URL on a company table. `fieldColumns` sends a signal field, among the `fields` of [Get Table Signal Sources](/api-reference/endpoints/tables/get-table-signal-sources), to a data column of the table that is not a default column, named by its id, each column once. Signals never add a column.\n\n`importExisting: true` also inserts, in the background, the existing signals of the agents this call adds, never those already linked.\n\nAn agent kept from the current link keeps who linked it; an agent added is linked by the API key's user. The auto run of an agent's rows is billed to the table's owner (`owner`). A linked agent since deleted is dropped; when none is left, the table is unlinked.\n\nRequires the **Manage signal agents** permission. A table takes 20 agents at most. Once the table is full, new signals are dropped and its creator and linkers are notified.",
         "operationId": "updateTableSignalSources",
         "tags": [
           "Tables"
