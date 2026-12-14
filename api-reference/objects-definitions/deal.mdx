@@ -1,0 +1,10 @@
+---
+title: Deal
+openapi-schema: Deal
+---
+
+A deal is an opportunity of the CRM connected to your team (HubSpot, Pipedrive, Salesforce or Attio), mirrored in lemlist for the lists of deals your team imported. Deals are read only: lemlist never writes a deal back, so to change one, edit it in the CRM. A deal stays in lemlist once it leaves the imported lists, and stays readable as of its last sync after the CRM is disconnected.
+
+The deals endpoints are available only to teams with Deals enabled. Use [List Deals](/api-reference/endpoints/deals/get-many-deals) to search them, [Get Deal](/api-reference/endpoints/deals/get-deal) for one deal with its custom fields, [Get Deal Contacts](/api-reference/endpoints/deals/get-deal-contacts) for its contacts and [List Deal Pipelines](/api-reference/endpoints/deals/get-deal-pipelines) for the pipelines and stages to filter on.
+
+The lemlist MCP server exposes the same reads as tools: `search_deals`, `get_deal`, `get_deal_contacts` and `get_deal_pipelines`.

@@ -1,0 +1,12 @@
+---
+openapi: get /deals/pipelines
+description: Lists your team's deal pipelines with their stages, in the CRM's order.
+---
+
+<Note>
+    Available only to teams with Deals enabled. Other teams get `403 BETA_NOT_ENABLED`.
+</Note>
+
+A pipeline appears once one of its deals has been imported into lemlist. A Salesforce org has a single pipeline.
+
+Use the pipeline `id` and stage `id` values with the `pipelineIds` and `stageIds` filters of [List Deals](/api-reference/endpoints/deals/get-many-deals). A stage with `isClosed: true` closes the deal, won or lost.

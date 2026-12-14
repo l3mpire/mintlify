@@ -1,0 +1,17 @@
+---
+openapi: get /deals
+description: Lists your team's deals mirrored from its CRM, one page at a time, with filters on pipeline, stage, status, company, contact, CRM ids and name.
+---
+import {SnippetObjectReference} from '/snippets/snippet-object-reference.jsx'
+
+<Note>
+    Available only to teams with Deals enabled. Other teams get `403 BETA_NOT_ENABLED`.
+</Note>
+
+Deals are read only: lemlist mirrors the deals of the lists your team imported from its CRM, and never writes them back. To change a deal, edit it in the CRM.
+
+Filters are AND-ed, and a list filter matches any of its values. Get pipeline and stage ids from [List Deal Pipelines](/api-reference/endpoints/deals/get-deal-pipelines). To find a deal from your CRM, pass its CRM id in `crmIds`.
+
+Amounts are in each deal's own `currency` and are never converted: don't add up amounts of different currencies.
+
+<SnippetObjectReference objectName="Deal" objectPath="deal" />

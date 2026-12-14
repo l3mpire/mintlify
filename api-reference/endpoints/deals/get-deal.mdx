@@ -1,0 +1,15 @@
+---
+openapi: get /deals/{dealId}
+description: Retrieves one deal by its lemlist id (`dea_xxx`), with its CRM details and its mapped custom fields.
+---
+import {SnippetObjectReference} from '/snippets/snippet-object-reference.jsx'
+
+<Note>
+    Available only to teams with Deals enabled. Other teams get `403 BETA_NOT_ENABLED`.
+</Note>
+
+On top of what [List Deals](/api-reference/endpoints/deals/get-many-deals) returns, the deal carries its type, lost reason, stage entry date, CRM creation date and `fields`: the deal custom fields your team mapped, as the CRM gives them (a picklist keeps the CRM's raw value, not its label).
+
+The endpoint answers `404 DEAL_NOT_FOUND` for a deal of another team, and for a deal of a CRM or CRM account your team replaced by connecting another one. Read the deal's contacts with [Get Deal Contacts](/api-reference/endpoints/deals/get-deal-contacts).
+
+<SnippetObjectReference objectName="Deal" objectPath="deal" />
