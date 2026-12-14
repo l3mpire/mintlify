@@ -36983,12 +36983,13 @@
             }
           },
           "400": {
-            "description": "A query value is invalid (`VALIDATION_ERROR`): unknown status or sort, more than 100 values in a list filter, a `search` shorter than 2 characters once trimmed or longer than 100, a `page` above 1000 or a `limit` above 100.",
+            "description": "A query value is invalid (`VALIDATION_ERROR`): unknown status or sort, more than 100 values in a list filter, a `search` shorter than 2 characters once trimmed or longer than 100, a `page` above 1000 or a `limit` above 100. `details` names the refused field and what it must hold.",
             "content": {
               "application/json": {
                 "example": {
                   "error": "Validation error",
-                  "code": "VALIDATION_ERROR"
+                  "code": "VALIDATION_ERROR",
+                  "details": "search: at least 2 characters, surrounding spaces not counted"
                 }
               }
             }
@@ -37208,12 +37209,13 @@
             }
           },
           "400": {
-            "description": "The id is not a deal id (`VALIDATION_ERROR`).",
+            "description": "The id is not a deal id (`VALIDATION_ERROR`): `details` names the field.",
             "content": {
               "application/json": {
                 "example": {
                   "error": "Validation error",
-                  "code": "VALIDATION_ERROR"
+                  "code": "VALIDATION_ERROR",
+                  "details": "dealId: Invalid ID format (expected dea_ followed by 17 characters)"
                 }
               }
             }
@@ -37326,12 +37328,13 @@
             }
           },
           "400": {
-            "description": "The id is not a deal id (`VALIDATION_ERROR`).",
+            "description": "The id is not a deal id (`VALIDATION_ERROR`): `details` names the field.",
             "content": {
               "application/json": {
                 "example": {
                   "error": "Validation error",
-                  "code": "VALIDATION_ERROR"
+                  "code": "VALIDATION_ERROR",
+                  "details": "dealId: Invalid ID format (expected dea_ followed by 17 characters)"
                 }
               }
             }
