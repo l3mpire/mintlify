@@ -1,0 +1,22 @@
+---
+openapi: get /duplicates
+description: Lists your team's open duplicate groups of one record type, newest first.
+---
+
+A duplicate group holds the contacts, or the companies, that lemlist suspects are one record, for one reason: a shared email, LinkedIn URL or domain, one CRM record or People Database profile claimed twice, an imported row that pointed at two records, or close names. A record can sit in several groups of different reasons.
+
+<Note>
+`similar_names` groups are suggestions: the records share no value, only names close enough to check (`similarityScore`, from 0 to 100). Look at their names and domains before treating them as one record.
+</Note>
+
+## Finding the groups of a record
+
+`query` keeps the groups holding a record whose name, email, domain or LinkedIn URL contains it, or whose CRM id is exactly it. A search reads at most 500 matching records: when it matches more, `meta.searchTruncated` is `true` and some groups are missing from the result. Narrow the search, for example with a full email.
+
+## Paging
+
+Groups come newest first, 50 per page by default and 100 at most. Each group returns its first records, oldest first, and `recordCount` gives how many it holds.
+
+<Warning>
+This endpoint is in closed beta. It answers `403` with the code `BETA_NOT_ENABLED` unless the duplicates beta is enabled for your team.
+</Warning>

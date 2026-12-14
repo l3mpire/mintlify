@@ -1,0 +1,12 @@
+---
+openapi: get /duplicates/counts
+description: Counts your team's open duplicate groups, per record type and per reason.
+---
+
+Returns, for contacts and for companies, the number of open duplicate groups in total and per reason: the numbers the Duplicates screen tabs show. A reason with no open group is absent from `byReason`.
+
+Use it to size the cleanup before listing the groups with [List Duplicate Groups](/api-reference/endpoints/duplicates/list-duplicate-groups).
+
+<Warning>
+This endpoint is in closed beta. It answers `403` with the code `BETA_NOT_ENABLED` unless the duplicates beta is enabled for your team.
+</Warning>
