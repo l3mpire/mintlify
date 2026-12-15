@@ -2092,8 +2092,18 @@
           },
           "general": {
             "type": "object",
-            "description": "Sequence sharing and unsubscribe link.",
+            "description": "Labels, sequence sharing and unsubscribe link.",
             "properties": {
+              "labels": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "description": "The labels of the campaign. The list replaces the current labels: to add one, send the current labels plus the new one. `[]` removes them all. Each item is a label id (`lbl_…`) or a label name. A name matches a campaign label of the team, case ignored, or creates one. An id that is no campaign label of the team answers `400` `CAMPAIGN_SETTINGS_LABEL_NOT_FOUND`, and nothing is written."
+              },
               "sequenceSharing": {
                 "type": "boolean",
                 "description": "Whether the sequence has a public share link."
@@ -14944,7 +14954,7 @@
                   "general": {
                     "labels": [
                       {
-                        "id": "lab_aHYwTgdfZU1GpO47A",
+                        "id": "lbl_5R7jG92q5meFzTdCY",
                         "name": "Outbound"
                       }
                     ],
@@ -15143,7 +15153,7 @@
                   "general": {
                     "labels": [
                       {
-                        "id": "lab_aHYwTgdfZU1GpO47A",
+                        "id": "lbl_5R7jG92q5meFzTdCY",
                         "name": "Outbound"
                       }
                     ],
@@ -15228,7 +15238,7 @@
             }
           },
           "400": {
-            "description": "The body is not valid: an unknown field, a read-only field, a wrong value or an empty body. `details.issues` lists every refused field. Also `CAMPAIGN_INVALID_SENDER_STRATEGY`, `WRONG_PARAM_CAMPAIGN_ID` and `CAMPAIGN_SETTINGS_END_DATE_IN_PAST` (the end date must be in the future, unless left unchanged).",
+            "description": "The body is not valid: an unknown field, a read-only field, a wrong value or an empty body. `details.issues` lists every refused field. Also `CAMPAIGN_INVALID_SENDER_STRATEGY`, `WRONG_PARAM_CAMPAIGN_ID`, `CAMPAIGN_SETTINGS_END_DATE_IN_PAST` (the end date must be in the future, unless left unchanged) and `CAMPAIGN_SETTINGS_LABEL_NOT_FOUND` (a label id that is no campaign label of the team).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15240,7 +15250,7 @@
                   "details": {
                     "issues": [
                       {
-                        "field": "general.labels",
+                        "field": "general.sequenceId",
                         "code": "CAMPAIGN_SETTINGS_READ_ONLY_FIELD",
                         "message": "Read-only: returned by GET, not writable with PATCH"
                       },
@@ -15300,7 +15310,7 @@
             }
           },
           "409": {
-            "description": "The campaign cannot take the change. `CAMPAIGN_SETTINGS_ESP_MATCHING_UNAVAILABLE`: ESP matching needs at least one active mailbox in the team. `CAMPAIGN_SETTINGS_AUTO_REVIEW_REQUIRES_CTD`: auto-review needs a custom tracking domain, or open and click tracking off. `CAMPAIGN_AI_DISCONTINUED`: the campaign is an AI campaign that is no longer supported. Nothing is written.",
+            "description": "The campaign cannot take the change. `CAMPAIGN_SETTINGS_ESP_MATCHING_UNAVAILABLE`: ESP matching needs at least one active mailbox in the team. `CAMPAIGN_SETTINGS_AUTO_REVIEW_REQUIRES_CTD`: auto-review needs a custom tracking domain, or open and click tracking off. `CAMPAIGN_AI_DISCONTINUED`: the campaign is an AI campaign that is no longer supported. `CAMPAIGN_SETTINGS_LABELS_BUSY`: labels of the team are being created at the same time, try again. Nothing is written.",
             "content": {
               "application/json": {
                 "schema": {
