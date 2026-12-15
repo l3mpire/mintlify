@@ -11346,7 +11346,7 @@
                         },
                         "role": {
                           "type": "string",
-                          "description": "`member` (default), `admin`, or the id of one of the team's custom roles (`rol_...`, listed by Get Team Roles). Any role other than `member` needs the \"Edit roles\" permission; a custom role needs the team's Enterprise plan."
+                          "description": "`member` (default), `admin`, or the id of one of the team's custom roles (`rol_...`, listed by Get Team Roles). Any role other than `member` needs the \"Edit roles\" permission, which only team admins hold; a custom role needs the team's Enterprise plan."
                         },
                         "seat": {
                           "type": "string",
@@ -11354,7 +11354,7 @@
                             "paying",
                             "free"
                           ],
-                          "description": "`paying` reserves one of the team's purchased seats: the invitee can send campaigns. Only a team admin may ask for it. `free` joins the invitee as a free user, who cannot send campaigns and counts against the team's free-user limit. On a plan billed per team rather than per seat, every invitee gets the seat whatever this says."
+                          "description": "`paying` reserves one of the team's purchased seats: the invitee can send campaigns. Only a team admin may ask for it. `free` joins the invitee as a free user, who cannot send campaigns and counts against the team's free-user limit. On a plan billed per team rather than per seat, every invitee gets the seat whatever this says, and its result answers `seat: \"paying\"`."
                         },
                         "groupIds": {
                           "type": "array",
@@ -11385,7 +11385,7 @@
                   },
                   {
                     "email": "sam@acme.com",
-                    "role": "rol_A1B2C3D4E5F6G7H8I9",
+                    "role": "rol_A1B2C3D4E5F6G7H8J",
                     "seat": "paying"
                   }
                 ]
@@ -11395,7 +11395,7 @@
         },
         "responses": {
           "200": {
-            "description": "One result per address, in the order sent, with the `seat` its invitation holds and the `groupIds` it carries. `invited: true` with `status` `active` (the invitation is sent) or `pending-approval` (the role waits for the admins). `invited: false` with `reason` `already-in-team` or `already-invited` when there is nothing new to send (`status: pending-approval` when the existing invitation's role still waits). `invited: false` with `code` and `error` when that address is refused: `no-email` (invalid address), `USER_EMAIL_NOT_VERIFIED` (the inviter's address is not verified), `invite-limit-reached` or `guest-limit-reached` (the team's invitation or free-user limit), `invalid-email-domain`, `user-locked-to-sso`, `sso-invite-error` or `already-has-sso` (the team's SSO domain rules), or `invite-in-progress` (another invitation is being sent for this team).",
+            "description": "One result per address, in the order sent, with the `seat` its invitation holds and the `groupIds` it carries. `invited: true` with `status` `active` (the invitation is sent) or `pending-approval` (the role waits for the admins). `invited: false` with `reason` `already-in-team` or `already-invited` when there is nothing new to send (`status: pending-approval` when the existing invitation's role still waits). `invited: false` with `code` and `error` when that address is refused: `no-email` (invalid address), `USER_EMAIL_NOT_VERIFIED` (the inviter's address is not verified), `invite-limit-reached` or `guest-limit-reached` (the team's invitation or free-user limit), `invalid-email-domain`, `user-locked-to-sso`, `sso-invite-error` or `already-has-sso` (the team's SSO domain rules), `invite-in-progress` (another invitation is being sent for this team), `no-paid-seat-available` (another call took the last paid seat meanwhile), `TEAM_INVITATIONS_EMAIL_FAILED` (the invitation is recorded but its email failed: a retry answers `already-invited`), or `INTERNAL_ERROR` (any other failure).",
             "content": {
               "application/json": {
                 "schema": {
@@ -11411,7 +11411,8 @@
                             "description": "The address as stored: lowercase, without its `+tag`."
                           },
                           "role": {
-                            "type": "string"
+                            "type": "string",
+                            "description": "The role the invitation grants. For `already-invited`, the role of the invitation already pending, which may differ from the one sent."
                           },
                           "invited": {
                             "type": "boolean"
@@ -11436,7 +11437,7 @@
                             "items": {
                               "type": "string"
                             },
-                            "description": "The user groups the invitation carries, as `ugr_...` ids. Absent when it carries none."
+                            "description": "The user groups the invitation carries, as `ugr_...` ids. For `already-invited`, those of the pending invitation; absent for `already-in-team` or when it carries none."
                           },
                           "reason": {
                             "type": "string",
@@ -11477,7 +11478,7 @@
                     },
                     {
                       "email": "sam@acme.com",
-                      "role": "rol_A1B2C3D4E5F6G7H8I9",
+                      "role": "rol_A1B2C3D4E5F6G7H8J",
                       "invited": false,
                       "code": "invalid-email-domain",
                       "error": "The team email domain rules refuse this address: it must use a domain the team verified for its SSO"
@@ -11488,7 +11489,7 @@
             }
           },
           "400": {
-            "description": "Nothing is sent. `ROUTE_BAD_REQUEST`: the body has no `invitations` array, an empty one, an entry is malformed or has no `seat`, or it holds more than 100 entries. `invalid-role`: a role is neither `member`, `admin` nor a custom role of this team. `user-groups-not-found`: a `groupIds` entry is not a user group of this team.",
+            "description": "Nothing is sent. `ROUTE_BAD_REQUEST`: the body has no `invitations` array, an empty one, an entry is malformed (an `email` or `role` that is not a string, an `email` too long or with `<`/`>`, a `groupIds` id not shaped `ugr_...`, more than 100 `groupIds`) or has no `seat`, or it holds more than 100 entries. `invalid-role`: a role is neither `member`, `admin` nor a `rol_...` id of this team; a team off Enterprise answers 403 `custom-roles-plan-required` for any `rol_...` id. `user-groups-not-found`: a well-formed `groupIds` entry is not a user group of this team.",
             "content": {
               "application/json": {
                 "example": {
@@ -11499,10 +11500,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized - invalid or missing API key",
+            "description": "Unauthorized - invalid or missing API key (plain text), or an API key with no linked user (JSON body carrying `ROUTE_UNAUTHORIZED`).",
             "content": {
               "text/plain": {
                 "example": "The authentication you supplied is incorrect"
+              },
+              "application/json": {
+                "example": {
+                  "error": "No user found for this api key",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
               }
             }
           },
@@ -11515,7 +11522,7 @@
             }
           },
           "403": {
-            "description": "Nothing is sent. `USER_EDIT_NOT_ALLOWED`: a role other than `member` needs the \"Edit roles\" permission. `custom-roles-plan-required`: a custom role (`rol_...`) needs the team's Enterprise plan. `paying-seat-not-allowed`: only a team admin may invite on a `paying` seat. `user-groups-not-allowed`: only a team admin may grant a user group. `user-groups-plan-required`: the team does not hold the user groups plan (Enterprise). `not-member`: the API key's author is not a member of the team.",
+            "description": "Nothing is sent. `USER_EDIT_NOT_ALLOWED`: a role other than `member` needs the \"Edit roles\" permission, which only team admins hold. `custom-roles-plan-required`: a custom role (`rol_...`) needs the team's Enterprise plan. `paying-seat-not-allowed`: only a team admin may invite on a `paying` seat. `user-groups-not-allowed`: only a team admin may grant a user group. `user-groups-plan-required`: the team does not hold the user groups plan (Enterprise). `not-member`: the API key's author is not a member of the team.",
             "content": {
               "application/json": {
                 "example": {
@@ -11537,7 +11544,15 @@
             }
           },
           "405": {
-            "description": "Method not allowed - this endpoint only accepts POST"
+            "description": "Method not allowed - this endpoint only accepts POST",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Route bad method",
+                  "code": "ROUTE_BAD_METHOD"
+                }
+              }
+            }
           },
           "409": {
             "description": "Nothing is sent. `no-paid-seat-available`: the call asks more `paying` seats than the team has left. This endpoint never buys seats: buy more in the billing settings, or invite some as `free`.",
@@ -11562,7 +11577,7 @@
         "tags": [
           "Team"
         ],
-        "description": "List the roles an invitation may carry: the built-in `admin` and `member`, then the team's custom roles by name, each with the `id` Invite Team Members takes.",
+        "description": "List the roles an invitation may carry: the built-in `admin` and `member`, then the team's custom roles by name, each with the `id` Invite Team Members takes. Custom roles are listed whatever the plan; inviting with one needs the Enterprise plan.",
         "responses": {
           "200": {
             "description": "Built-in roles first, then custom roles sorted by name. `needsApproval` is `true` when an invitation with that role waits for the team's admins to confirm it.",
@@ -11609,7 +11624,7 @@
                       "needsApproval": false
                     },
                     {
-                      "id": "rol_A1B2C3D4E5F6G7H8I9",
+                      "id": "rol_A1B2C3D4E5F6G7H8J",
                       "name": "SDR",
                       "builtIn": false,
                       "needsApproval": false
@@ -11620,10 +11635,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized - invalid or missing API key",
+            "description": "Unauthorized - invalid or missing API key (plain text), or an API key with no linked user (JSON body carrying `ROUTE_UNAUTHORIZED`).",
             "content": {
               "text/plain": {
                 "example": "The authentication you supplied is incorrect"
+              },
+              "application/json": {
+                "example": {
+                  "error": "No user found for this api key",
+                  "code": "ROUTE_UNAUTHORIZED"
+                }
               }
             }
           },
@@ -11647,7 +11668,15 @@
             }
           },
           "405": {
-            "description": "Method not allowed - this endpoint only accepts GET"
+            "description": "Method not allowed - this endpoint only accepts GET",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Route bad method",
+                  "code": "ROUTE_BAD_METHOD"
+                }
+              }
+            }
           },
           "429": {
             "description": "Rate limit exceeded - 20 requests per 2 seconds per API key"

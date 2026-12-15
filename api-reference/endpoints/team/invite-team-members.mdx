@@ -16,7 +16,7 @@ Every invitation names its `seat`:
 
 This endpoint never buys seats. When the call asks more `paying` seats than the team has left, nothing is sent and it answers `409 no-paid-seat-available`: buy seats in the billing settings, or invite some as `free`.
 
-To invite with a custom role, call [Get Team Roles](/api-reference/endpoints/team/get-team-roles) first and pass the role's `id`. A role other than `member` needs the "Edit roles" permission, and a custom role needs the team's Enterprise plan: the call answers `403 custom-roles-plan-required` otherwise.
+To invite with a custom role, call [Get Team Roles](/api-reference/endpoints/team/get-team-roles) first and pass the role's `id`. A role other than `member` needs the "Edit roles" permission, which only team admins hold, and a custom role needs the team's Enterprise plan: the call answers `403 custom-roles-plan-required` otherwise.
 
 An invitation may also carry `groupIds`, the team's user groups ([List User Groups](/api-reference/endpoints/user-groups/list-user-groups)) the invitee joins when they accept:
 
@@ -24,6 +24,6 @@ An invitation may also carry `groupIds`, the team's user groups ([List User Grou
 - The team must hold the user groups plan (Enterprise); without it the call answers `403 user-groups-plan-required`.
 - An id the team does not hold answers `400 user-groups-not-found`.
 
-Each result echoes the `groupIds` its invitation carries.
+Each sent invitation answers the `groupIds` it carries; an `already-invited` result answers those of the pending invitation.
 
 An `admin` role, or a custom role that grants billing, answers `status: "pending-approval"`: the team's admins receive one confirmation email for the whole call, and the invitee joins as `member` until they confirm. The confirmation link stays valid for 5 minutes.
