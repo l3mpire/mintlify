@@ -16420,7 +16420,7 @@
           "name": "email",
           "in": "path",
           "required": true,
-          "description": "The email address to send the export URL to when the export is done",
+          "description": "The email address to send the export URL to when the export is done. It must be the email of a member of your team, or a sending address of one of its connected mailboxes.",
           "example": "emily.johnson@example.com",
           "schema": {
             "type": "string",
@@ -16430,7 +16430,7 @@
       ],
       "put": {
         "summary": "Set Email for Campaign Export Notification",
-        "description": "Set an email address for a given export. When the export is done, an email with the download URL will be sent to the address provided.",
+        "description": "Set an email address for a given export. When the export is done, an email with the download URL will be sent to the address provided.\n\nThe address must belong to your team: the email of one of its members, or a sending address of one of its connected mailboxes, whatever its case. Any other address is refused with a `400` and nothing is stored.",
         "tags": [
           "Campaigns"
         ],
@@ -16541,10 +16541,37 @@
             }
           },
           "400": {
-            "description": "Bad team",
+            "description": "Invalid campaign id, invalid email, or an email that belongs to no member and no mailbox of your team",
             "content": {
-              "text/plain": {
-                "example": "Bad team"
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "invalidCampaignId": {
+                    "summary": "Invalid campaign id",
+                    "value": {
+                      "error": "Invalid campaign id"
+                    }
+                  },
+                  "invalidEmail": {
+                    "summary": "Invalid email",
+                    "value": {
+                      "error": "Invalid email"
+                    }
+                  },
+                  "emailOutsideTeam": {
+                    "summary": "Email outside the team",
+                    "value": {
+                      "error": "The email must belong to a member or a mailbox of your team"
+                    }
+                  }
+                }
               }
             }
           },
