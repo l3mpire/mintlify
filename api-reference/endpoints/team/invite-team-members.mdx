@@ -26,4 +26,4 @@ An invitation may also carry `groupIds`, the team's user groups ([List User Grou
 
 Each sent invitation answers the `groupIds` it carries; an `already-invited` result answers those of the pending invitation.
 
-An `admin` role, or a custom role that grants billing, answers `status: "pending-approval"`: the team's admins receive one confirmation email for the whole call, and the invitee joins as `member` until they confirm. The confirmation link stays valid for 5 minutes.
+An `admin` role, or a custom role that grants billing, answers `status: "pending-approval"`: the team's admins receive one confirmation email for the whole call, and the invitee joins as `member` until they confirm. The confirmation link stays valid for 5 minutes. Once it expires, calling again answers `already-invited` and sends no new email: resend the invitation from the members settings to get a new link.

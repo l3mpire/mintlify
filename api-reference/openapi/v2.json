@@ -11408,7 +11408,7 @@
                         "properties": {
                           "email": {
                             "type": "string",
-                            "description": "The address as stored: lowercase, without its `+tag`."
+                            "description": "The address as stored: lowercase and trimmed, without its `+tag`."
                           },
                           "role": {
                             "type": "string",
@@ -11437,7 +11437,7 @@
                             "items": {
                               "type": "string"
                             },
-                            "description": "The user groups the invitation carries, as `ugr_...` ids. For `already-invited`, those of the pending invitation; absent for `already-in-team` or when it carries none."
+                            "description": "The user groups the invitation carries, as `ugr_...` ids. For `already-invited`, those of the pending invitation; absent for `already-in-team`, for a refused address, or when it carries none."
                           },
                           "reason": {
                             "type": "string",
@@ -11489,7 +11489,7 @@
             }
           },
           "400": {
-            "description": "Nothing is sent. `ROUTE_BAD_REQUEST`: the body has no `invitations` array, an empty one, an entry is malformed (an `email` or `role` that is not a string, an `email` too long or with `<`/`>`, a `groupIds` id not shaped `ugr_...`, more than 100 `groupIds`) or has no `seat`, or it holds more than 100 entries. `invalid-role`: a role is neither `member`, `admin` nor a `rol_...` id of this team; a team off Enterprise answers 403 `custom-roles-plan-required` for any `rol_...` id. `user-groups-not-found`: a well-formed `groupIds` entry is not a user group of this team.",
+            "description": "Nothing is sent. `ROUTE_BAD_REQUEST`: the body has no `invitations` array, an empty one, an entry is malformed (an `email` or `role` that is not a string, longer than 400 characters or holding `<`/`>`, a `groupIds` id not shaped `ugr_...`, more than 100 `groupIds`) or has no `seat` or one other than `paying`/`free`, or it holds more than 100 entries. `invalid-role`: a role is neither `member`, `admin` nor a `rol_...` id of this team; a team off Enterprise answers 403 `custom-roles-plan-required` for any `rol_...` id. `user-groups-not-found`: a well-formed `groupIds` entry is not a user group of this team.",
             "content": {
               "application/json": {
                 "example": {
