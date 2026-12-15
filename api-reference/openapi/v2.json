@@ -11000,6 +11000,451 @@
             "description": "Whether a `sort` can take this column"
           }
         }
+      },
+      "ReportDashboard": {
+        "type": "object",
+        "description": "A Reports dashboard as the API key's user sees it: a tab of their Reports bar, or a dashboard of their library.",
+        "required": [
+          "id",
+          "name",
+          "pinned",
+          "isSystem",
+          "visibility",
+          "createdByMe",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Dashboard id",
+            "example": "rpd_ExAmPlE1Rp7Kd2Wq4"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name shown on its tab",
+            "example": "Team calls"
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "Shown as a tab of the user's bar. `false`: in their library only"
+          },
+          "isSystem": {
+            "type": "boolean",
+            "description": "One of the five built-in lemlist tabs (Overview, Campaigns, Activity, Team, Calls), which keep their place in the bar"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ViewVisibility"
+          },
+          "createdByMe": {
+            "type": "boolean",
+            "description": "Created by the API key's user"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Opens the dashboard in lemlist",
+            "example": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE1Rp7Kd2Wq4"
+          }
+        }
+      },
+      "ReportDashboardCreated": {
+        "description": "A dashboard just created: its tab, then its widgets as laid out and its stored filters.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ReportDashboard"
+          },
+          {
+            "type": "object",
+            "required": [
+              "widgets",
+              "filters"
+            ],
+            "properties": {
+              "widgets": {
+                "type": "array",
+                "description": "The widgets in the order given, with their place on the grid",
+                "items": {
+                  "$ref": "#/components/schemas/ReportDashboardWidget"
+                }
+              },
+              "filters": {
+                "$ref": "#/components/schemas/ReportDashboardFilters"
+              }
+            }
+          }
+        ]
+      },
+      "ReportDashboardWidget": {
+        "type": "object",
+        "description": "A widget of a dashboard and its place on the 12-column grid.",
+        "required": [
+          "id",
+          "template",
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Widget id",
+            "example": "rwi_ExAmPlE1Zx8Cv3Bn6"
+          },
+          "template": {
+            "type": "string",
+            "description": "The widget, as `widgets[].template` takes it",
+            "example": "callKpi"
+          },
+          "x": {
+            "type": "integer",
+            "description": "First column, from 0",
+            "example": 0
+          },
+          "y": {
+            "type": "integer",
+            "description": "First row, from 0",
+            "example": 0
+          },
+          "w": {
+            "type": "integer",
+            "description": "Width in columns, out of 12",
+            "example": 12
+          },
+          "h": {
+            "type": "integer",
+            "description": "Height in rows",
+            "example": 3
+          }
+        }
+      },
+      "ReportDashboardFilters": {
+        "type": "object",
+        "description": "The filters every widget of the dashboard reads, as stored.",
+        "required": [
+          "labelIds",
+          "campaignIds",
+          "userIds",
+          "channels",
+          "timePeriod"
+        ],
+        "properties": {
+          "labelIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "campaignIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "userIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Present when the dashboard filters on roles"
+          },
+          "userGroupIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Present when the dashboard filters on user groups"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "email",
+                "linkedin",
+                "phone",
+                "others"
+              ]
+            },
+            "description": "Empty on a dashboard the API creates: each widget keeps its own channel filter"
+          },
+          "timePeriod": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "T1day",
+                  "T1week",
+                  "P7day",
+                  "P30day",
+                  "P90day",
+                  "T1month",
+                  "T1year",
+                  "L1month",
+                  "L1year"
+                ],
+                "description": "The relative period, when the dashboard has one: `from` and `to` then roll forward each time it opens"
+              },
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Start of the window, in UTC"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time",
+                "description": "End of the window, in UTC"
+              }
+            }
+          }
+        }
+      },
+      "ReportDashboardFiltersInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The filters every widget of the dashboard reads. Each list is optional; an id the team does not hold refuses the call.",
+        "properties": {
+          "timePeriod": {
+            "$ref": "#/components/schemas/ReportDashboardTimePeriodInput"
+          },
+          "campaignIds": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Restrict to these campaigns",
+            "items": {
+              "type": "string",
+              "pattern": "^cam_[a-zA-Z0-9]{17}$"
+            }
+          },
+          "labelIds": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Restrict to the campaigns holding these labels",
+            "items": {
+              "type": "string",
+              "pattern": "^lbl_[a-zA-Z0-9]{17}$"
+            }
+          },
+          "userIds": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Restrict to these team members",
+            "items": {
+              "type": "string",
+              "pattern": "^usr_[a-zA-Z0-9]{17}$"
+            }
+          },
+          "roleIds": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "Restrict to the team members holding these roles: `admin`, `member` or a custom role id (`rol_…`)",
+            "items": {
+              "type": "string"
+            }
+          },
+          "userGroupIds": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Restrict to the current members of these user groups",
+            "items": {
+              "type": "string",
+              "pattern": "^ugr_[a-zA-Z0-9]{17}$"
+            }
+          }
+        }
+      },
+      "ReportDashboardTimePeriodInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The dashboard period: either `code`, or both `from` and `to`, `from` not after `to`. Omitted: `P30day`.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "T1day",
+              "T1week",
+              "P7day",
+              "P30day",
+              "P90day",
+              "T1month",
+              "T1year",
+              "L1month",
+              "L1year"
+            ],
+            "description": "A relative period, rolled forward each time the dashboard opens: `T` this (`T1month`: this month), `P` the last (`P30day`: the last 30 days), `L` the previous (`L1month`: last month)",
+            "example": "P30day"
+          },
+          "from": {
+            "type": "string",
+            "description": "A calendar day, resolved in the user's timezone (`2026-03-01`), or an ISO 8601 datetime with its offset (`2026-03-01T09:00:00+01:00`)",
+            "example": "2026-01-01"
+          },
+          "to": {
+            "type": "string",
+            "description": "A calendar day, resolved in the user's timezone (`2026-03-01`), or an ISO 8601 datetime with its offset (`2026-03-01T09:00:00+01:00`)",
+            "example": "2026-03-31"
+          }
+        }
+      },
+      "ReportDashboardWidgetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A widget to add, with its default settings unless set here. Each option applies to the widgets that support it.",
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "enum": [
+              "outreachSummary",
+              "outreachVolumeOverTime",
+              "campaignLeaderboard",
+              "channelPerformance",
+              "leadIssues",
+              "teamLeaderBoard",
+              "teamLeaderBoardFunnel",
+              "activityBreakdownByRepAndChannel",
+              "repTrendsOverTime",
+              "sendingCapacityByRep",
+              "totalMessagesSent",
+              "messagesSentOverTime",
+              "activitiesOverTime",
+              "clickedRepliedInterestedOverTime",
+              "totalClickedRepliedInterested",
+              "teamSendingCapacity",
+              "outreachKpi",
+              "leadEngagementRecap",
+              "leadEngagementOverTime",
+              "leadChurnOverTime",
+              "leadEngagementPerformanceCohort",
+              "campaignPerformance",
+              "emailSenderPerformance",
+              "campaignLeadsWidget",
+              "emailPerformance",
+              "linkedinPerformance",
+              "whatsappPerformance",
+              "smsPerformance",
+              "callKpi",
+              "callPerformance",
+              "callFunnelByContact",
+              "callActivityVolume",
+              "callActivityByBdr",
+              "callDurationVolume",
+              "callDurationByBdr",
+              "bestTimeToCall",
+              "callStatusSummary",
+              "callFunnelPerLead",
+              "connectRateOverTime",
+              "connectRateByPhoneNumber",
+              "taskOverview",
+              "taskPerformanceByRep",
+              "weeklyCohortBreakdown",
+              "campaignsPerformance",
+              "crossCampaignStepPerformance"
+            ],
+            "description": "Widget to add, among those of the Reports page:\n- `outreachSummary`: leads attempted, delivered, engaged, replied and interested, with the change vs the previous period.\n- `outreachVolumeOverTime`: outreach volume over time.\n- `campaignLeaderboard`: best campaigns and campaigns needing attention, by reply and interested rate.\n- `channelPerformance`: funnel compared across channels.\n- `leadIssues`: bounced, not interested and unsubscribed leads.\n- `teamLeaderBoard`: reps ranked by their lead funnel.\n- `teamLeaderBoardFunnel`: the team funnel, from attempted to interested.\n- `activityBreakdownByRepAndChannel`: activity counts per rep and channel.\n- `repTrendsOverTime`: each rep's funnel over time.\n- `teamSendingCapacity` / `sendingCapacityByRep`: average daily sends vs the daily sending limits, for the team or per rep.\n- `totalMessagesSent` / `messagesSentOverTime`: email and LinkedIn messages sent, in total or over time.\n- `activitiesOverTime`: sending activities over time, by activity type.\n- `clickedRepliedInterestedOverTime` / `totalClickedRepliedInterested`: lead activities over time, or in total.\n- `outreachKpi`: activity counts per outreach action (email, LinkedIn invite, message and visit, WhatsApp, SMS, call), with the change vs the previous period.\n- `leadEngagementRecap` / `leadEngagementOverTime`: the lead funnel, in total or over time.\n- `leadChurnOverTime`: leads not delivered, not interested or unsubscribed over time.\n- `leadEngagementPerformanceCohort`: the lead funnel by first-contact cohort.\n- `campaignPerformance`: the lead funnel per campaign.\n- `emailSenderPerformance`: sending performance per sender.\n- `campaignLeadsWidget`: the leads of a campaign; set `filters.campaignIds`.\n- `emailPerformance` / `linkedinPerformance` / `whatsappPerformance` / `smsPerformance`: the activity card of each channel, counted per message.\n- `callKpi`: calls attempted and connected, positive connects and time on calls, with the change vs the previous period.\n- `callPerformance`: outbound calls attempted, connected and positive connects.\n- `callFunnelByContact`: contacts called, connected and positive.\n- `callActivityVolume` / `callActivityByBdr`: calls over time, for the team or per rep.\n- `callDurationVolume` / `callDurationByBdr`: call duration over time, or calling performance per rep.\n- `connectRateOverTime`: connect rate per rep over time.\n- `connectRateByPhoneNumber`: calling performance per calling number.\n- `bestTimeToCall`: calls by day of the week and hour.\n- `callStatusSummary`: calls by status.\n- `callFunnelPerLead`: the latest call of each lead.\n- `taskOverview` / `taskPerformanceByRep`: open, overdue, done and ignored tasks, for the team or per rep.\n- `weeklyCohortBreakdown` / `campaignsPerformance` / `crossCampaignStepPerformance`: campaign funnel breakdowns.",
+            "example": "callKpi"
+          },
+          "width": {
+            "type": "integer",
+            "enum": [
+              4,
+              6,
+              8,
+              12
+            ],
+            "description": "Columns out of 12. Omitted: the widget's default width. Below the widget's minimum: raised to it",
+            "example": 6
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "description": "Time bucket of an over-time widget"
+          },
+          "mode": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Display mode of a widget that offers several"
+          },
+          "channelFilter": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "Restrict the widget to these channels, e.g. `[\"email\", \"linkedin\"]`",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "callStatusFilter": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "Restrict a call widget to these call statuses",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "filter": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "Widget-specific filter values, e.g. lead states",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Rows a table or leaderboard widget shows"
+          },
+          "sortBy": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Column a table widget is sorted by"
+          },
+          "sortDirection": {
+            "type": "integer",
+            "enum": [
+              1,
+              -1
+            ],
+            "description": "`1` ascending, `-1` descending"
+          }
+        }
+      },
+      "ReportDashboardError": {
+        "type": "object",
+        "description": "Error envelope returned by the Reports dashboards endpoints.",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable explanation of the failure"
+          },
+          "code": {
+            "type": "string",
+            "description": "Machine-readable error code, stable across releases"
+          }
+        }
       }
     },
     "responses": {
@@ -52538,6 +52983,620 @@
                 "example": {
                   "error": "Maximum number of views reached",
                   "code": "ENTITY_VIEW_LIMIT_REACHED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/reports/dashboards": {
+      "get": {
+        "summary": "List Report Dashboards",
+        "description": "Lists the API key user's Reports dashboards in their team: the tabs of their Reports bar, in order, then the rest of their library (the dashboards they can open but have not pinned).\n\nThe five built-in lemlist tabs (`isSystem`) come first and keep their place. A team that never opened Reports gets them on its first call, as on its first visit of the page. The bar is personal: each member orders their own tabs.",
+        "operationId": "listReportDashboards",
+        "tags": [
+          "Reports dashboards"
+        ],
+        "responses": {
+          "200": {
+            "description": "The dashboards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "dashboards"
+                      ],
+                      "properties": {
+                        "dashboards": {
+                          "type": "array",
+                          "description": "The tabs of the bar in order, then the dashboards of the library",
+                          "items": {
+                            "$ref": "#/components/schemas/ReportDashboard"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "dashboards": [
+                      {
+                        "id": "rpd_ExAmPlE0Ov5Gt1Ab2",
+                        "name": "Overview",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Ov5Gt1Ab2"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE0Ca6Hu2Bc3",
+                        "name": "Campaigns",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Ca6Hu2Bc3"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE0Ac7Iv3Cd4",
+                        "name": "Activity",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Ac7Iv3Cd4"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE0Te8Jw4De5",
+                        "name": "Team",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Te8Jw4De5"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE0Cl9Kx5Ef6",
+                        "name": "Calls",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Cl9Kx5Ef6"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE2Hs8Lm3Tz5",
+                        "name": "SDR weekly",
+                        "pinned": true,
+                        "isSystem": false,
+                        "visibility": "me",
+                        "createdByMe": true,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE2Hs8Lm3Tz5"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE3Cv9Nb4Yx6",
+                        "name": "Pipeline review",
+                        "pinned": false,
+                        "isSystem": false,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE3Cv9Nb4Yx6"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key. An API key with no user attached answers `{ \"error\": \"Route unauthorized\", \"code\": \"ROUTE_UNAUTHORIZED\" }` in JSON instead: a Reports bar belongs to a user.",
+            "content": {
+              "text/plain": {
+                "example": "The authentication you supplied is incorrect"
+              }
+            }
+          },
+          "403": {
+            "description": "The Reports dashboards endpoints are not enabled for your team yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Report Dashboard",
+        "description": "Creates a Reports dashboard with its widgets and filters for the API key's user, pins it as the last tab of their Reports bar, and returns its `url`.\n\nWidgets are laid out in the order given: each takes the next columns from left to right on a 12-column grid, goes back to the left edge when it no longer fits, and sits right below the widgets already in those columns. Each widget takes its default size and settings, as when added from the Reports page; `width` is the only size setting, raised to the widget's minimum when below it.\n\nFilters take ids. An id the team does not hold answers `404` with `DASHBOARD_FILTER_NOT_FOUND`, and the message names it. Without `filters.timePeriod`, the dashboard shows the last 30 days (`P30day`), rolled forward each time it opens.\n\n`visibility: \"everyone\"` shares the dashboard with the team and needs the \"Create views for the team\" permission. A team holds up to 200 dashboards. Everything is checked before the dashboard is written: a refused call creates nothing.",
+        "operationId": "createReportDashboard",
+        "tags": [
+          "Reports dashboards"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "widgets"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "Name shown on the tab, 1 to 80 characters once trimmed.",
+                    "example": "Team calls"
+                  },
+                  "icon": {
+                    "$ref": "#/components/schemas/ViewIcon"
+                  },
+                  "visibility": {
+                    "$ref": "#/components/schemas/ViewVisibility"
+                  },
+                  "filters": {
+                    "$ref": "#/components/schemas/ReportDashboardFiltersInput"
+                  },
+                  "widgets": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 60,
+                    "description": "The widgets, in reading order.",
+                    "items": {
+                      "$ref": "#/components/schemas/ReportDashboardWidgetInput"
+                    }
+                  }
+                }
+              },
+              "examples": {
+                "calls": {
+                  "summary": "A calls dashboard over the last 30 days",
+                  "value": {
+                    "name": "Team calls",
+                    "icon": "far fa-phone",
+                    "filters": {
+                      "timePeriod": {
+                        "code": "P30day"
+                      },
+                      "campaignIds": [
+                        "cam_ExAmPlE5Qw2Er6Ty9"
+                      ]
+                    },
+                    "widgets": [
+                      {
+                        "template": "callKpi"
+                      },
+                      {
+                        "template": "callActivityByBdr",
+                        "width": 6
+                      },
+                      {
+                        "template": "bestTimeToCall",
+                        "width": 6
+                      }
+                    ]
+                  }
+                },
+                "window": {
+                  "summary": "A shared dashboard over fixed days",
+                  "value": {
+                    "name": "Q1 outreach",
+                    "visibility": "everyone",
+                    "filters": {
+                      "timePeriod": {
+                        "from": "2026-01-01",
+                        "to": "2026-03-31"
+                      },
+                      "userIds": [
+                        "usr_ExAmPlE8Ui4Op7As3"
+                      ]
+                    },
+                    "widgets": [
+                      {
+                        "template": "outreachSummary"
+                      },
+                      {
+                        "template": "outreachVolumeOverTime",
+                        "slot": "week"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Dashboard created and pinned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "dashboard"
+                      ],
+                      "properties": {
+                        "dashboard": {
+                          "$ref": "#/components/schemas/ReportDashboardCreated"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "dashboard": {
+                      "id": "rpd_ExAmPlE1Rp7Kd2Wq4",
+                      "name": "Team calls",
+                      "pinned": true,
+                      "isSystem": false,
+                      "visibility": "me",
+                      "createdByMe": true,
+                      "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE1Rp7Kd2Wq4",
+                      "widgets": [
+                        {
+                          "id": "rwi_ExAmPlE1Zx8Cv3Bn6",
+                          "template": "callKpi",
+                          "x": 0,
+                          "y": 0,
+                          "w": 12,
+                          "h": 3
+                        },
+                        {
+                          "id": "rwi_ExAmPlE2Mq7Wn4Er5",
+                          "template": "callActivityByBdr",
+                          "x": 0,
+                          "y": 3,
+                          "w": 6,
+                          "h": 6
+                        },
+                        {
+                          "id": "rwi_ExAmPlE3Ty6Ui2Op9",
+                          "template": "bestTimeToCall",
+                          "x": 6,
+                          "y": 3,
+                          "w": 6,
+                          "h": 6
+                        }
+                      ],
+                      "filters": {
+                        "labelIds": [],
+                        "campaignIds": [
+                          "cam_ExAmPlE5Qw2Er6Ty9"
+                        ],
+                        "userIds": [],
+                        "channels": [],
+                        "timePeriod": {
+                          "code": "P30day",
+                          "from": "2026-02-13T00:00:00.000Z",
+                          "to": "2026-03-15T23:59:59.999Z"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body: an unknown key or template, a value out of bounds, a name that is unsafe or empty once trimmed, a period with both `code` and `from`/`to`, or `from` after `to`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "error": "Validation error",
+                      "code": "VALIDATION_ERROR"
+                    }
+                  },
+                  "WRONG_PARAM_SAFE_STRING": {
+                    "value": {
+                      "error": "Parameter is not a safe string",
+                      "code": "WRONG_PARAM_SAFE_STRING"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key. An API key with no user attached answers `{ \"error\": \"Route unauthorized\", \"code\": \"ROUTE_UNAUTHORIZED\" }` in JSON instead: a Reports bar belongs to a user.",
+            "content": {
+              "text/plain": {
+                "example": "The authentication you supplied is incorrect"
+              }
+            }
+          },
+          "403": {
+            "description": "The endpoints are not enabled for your team, or `visibility` is `everyone` without the \"Create views for the team\" permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "examples": {
+                  "BETA_NOT_ENABLED": {
+                    "value": {
+                      "error": "Beta is not enabled",
+                      "code": "BETA_NOT_ENABLED"
+                    }
+                  },
+                  "ENTITY_VIEW_TEAM_NOT_ALLOWED": {
+                    "value": {
+                      "error": "You do not have the permission to create or edit dashboards shared with the team",
+                      "code": "ENTITY_VIEW_TEAM_NOT_ALLOWED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A filter id the team does not hold; the message names each one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "example": {
+                  "error": "Filter values not found in this team: cam_ExAmPlE9Zz1Yy2Xx3",
+                  "code": "DASHBOARD_FILTER_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The team already holds 200 dashboards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "example": {
+                  "error": "You can't have more than 200 dashboards per team",
+                  "code": "DASHBOARD_MAX_PER_TEAM_REACHED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/reports/dashboards/reorder": {
+      "post": {
+        "summary": "Reorder Report Dashboards",
+        "description": "Puts dashboards first in the API key user's Reports bar, right after the built-in lemlist tabs, in the order given. The other tabs keep their order behind them. A dashboard given but not pinned yet is pinned; no tab is hidden. Only the user's own bar changes.\n\nTake the ids from [List Report Dashboards](/api-reference/endpoints/report-dashboards/list-report-dashboards). Built-in tabs keep their place: giving one answers `400` with `DASHBOARD_REORDER_BUILT_IN_TAB`. An id that is not a dashboard the user sees in this team answers `404` with `DASHBOARD_REORDER_NOT_FOUND`. Both messages name the ids, and a refused call changes nothing.",
+        "operationId": "reorderReportDashboards",
+        "tags": [
+          "Reports dashboards"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "dashboardIds"
+                ],
+                "properties": {
+                  "dashboardIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "description": "The dashboards to put first, in that order",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^rpd_[a-zA-Z0-9]{17}$"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "dashboardIds": [
+                  "rpd_ExAmPlE1Rp7Kd2Wq4",
+                  "rpd_ExAmPlE2Hs8Lm3Tz5"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The dashboards in their new order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "dashboards"
+                      ],
+                      "properties": {
+                        "dashboards": {
+                          "type": "array",
+                          "description": "The tabs of the bar in order, then the dashboards of the library",
+                          "items": {
+                            "$ref": "#/components/schemas/ReportDashboard"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "dashboards": [
+                      {
+                        "id": "rpd_ExAmPlE0Ov5Gt1Ab2",
+                        "name": "Overview",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Ov5Gt1Ab2"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE0Ca6Hu2Bc3",
+                        "name": "Campaigns",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Ca6Hu2Bc3"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE0Ac7Iv3Cd4",
+                        "name": "Activity",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Ac7Iv3Cd4"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE0Te8Jw4De5",
+                        "name": "Team",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Te8Jw4De5"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE0Cl9Kx5Ef6",
+                        "name": "Calls",
+                        "pinned": true,
+                        "isSystem": true,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE0Cl9Kx5Ef6"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE1Rp7Kd2Wq4",
+                        "name": "Team calls",
+                        "pinned": true,
+                        "isSystem": false,
+                        "visibility": "me",
+                        "createdByMe": true,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE1Rp7Kd2Wq4"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE2Hs8Lm3Tz5",
+                        "name": "SDR weekly",
+                        "pinned": true,
+                        "isSystem": false,
+                        "visibility": "me",
+                        "createdByMe": true,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE2Hs8Lm3Tz5"
+                      },
+                      {
+                        "id": "rpd_ExAmPlE3Cv9Nb4Yx6",
+                        "name": "Pipeline review",
+                        "pinned": false,
+                        "isSystem": false,
+                        "visibility": "everyone",
+                        "createdByMe": false,
+                        "url": "https://app.lemlist.com/teams/tea_ExAmPlE7Gh3Jk8Lp1/reports-dashboards/rpd_ExAmPlE3Cv9Nb4Yx6"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or a built-in tab given",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "error": "Validation error",
+                      "code": "VALIDATION_ERROR"
+                    }
+                  },
+                  "DASHBOARD_REORDER_BUILT_IN_TAB": {
+                    "value": {
+                      "error": "Built-in tabs keep their place and cannot be moved: rpd_ExAmPlE0Ov5Gt1Ab2",
+                      "code": "DASHBOARD_REORDER_BUILT_IN_TAB"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key. An API key with no user attached answers `{ \"error\": \"Route unauthorized\", \"code\": \"ROUTE_UNAUTHORIZED\" }` in JSON instead: a Reports bar belongs to a user.",
+            "content": {
+              "text/plain": {
+                "example": "The authentication you supplied is incorrect"
+              }
+            }
+          },
+          "403": {
+            "description": "The Reports dashboards endpoints are not enabled for your team yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An id is not a dashboard the user sees in this team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "example": {
+                  "error": "Dashboards not found: rpd_ExAmPlE3Cv9Nb4Yx6",
+                  "code": "DASHBOARD_REORDER_NOT_FOUND"
                 }
               }
             }
