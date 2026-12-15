@@ -3,6 +3,10 @@ openapi: post /team/invitations
 description: Invites up to 100 email addresses into the team, each with its own role, seat and user groups.
 ---
 
+<Note>
+This endpoint requires at least the **Email Pro** plan.
+</Note>
+
 Send every address in one call. The answer holds one result per address, in the order sent, so one refused address never blocks the others.
 
 Every invitation names its `seat`:
@@ -12,9 +16,9 @@ Every invitation names its `seat`:
 
 This endpoint never buys seats. When the call asks more `paying` seats than the team has left, nothing is sent and it answers `409 no-paid-seat-available`: buy seats in the billing settings, or invite some as `free`.
 
-To invite with a custom role, call [Get Team Roles](/api-reference/endpoints/team/get-team-roles) first and pass the role's `id`. A role other than `member` needs the "Edit roles" permission.
+To invite with a custom role, call [Get Team Roles](/api-reference/endpoints/team/get-team-roles) first and pass the role's `id`. A role other than `member` needs the "Edit roles" permission, and a custom role needs the team's Enterprise plan: the call answers `403 custom-roles-plan-required` otherwise.
 
-An invitation may also carry `groupIds`, the team's user groups (`ugr_...` ids) the invitee joins when they accept:
+An invitation may also carry `groupIds`, the team's user groups ([List User Groups](/api-reference/endpoints/user-groups/list-user-groups)) the invitee joins when they accept:
 
 - Only a team admin may grant one: the call answers `403 user-groups-not-allowed` otherwise.
 - The team must hold the user groups plan (Enterprise); without it the call answers `403 user-groups-plan-required`.
@@ -22,4 +26,4 @@ An invitation may also carry `groupIds`, the team's user groups (`ugr_...` ids) 
 
 Each result echoes the `groupIds` its invitation carries.
 
-An `admin` role, or a custom role that grants billing, answers `status: "pending-approval"`: the team's admins receive one confirmation email for the whole call, and the invitee joins as `member` until they confirm.
+An `admin` role, or a custom role that grants billing, answers `status: "pending-approval"`: the team's admins receive one confirmation email for the whole call, and the invitee joins as `member` until they confirm. The confirmation link stays valid for 5 minutes.
