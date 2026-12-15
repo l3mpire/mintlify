@@ -53105,20 +53105,6 @@
                 "example": "The authentication you supplied is incorrect"
               }
             }
-          },
-          "403": {
-            "description": "The Reports dashboards endpoints are not enabled for your team yet",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReportDashboardError"
-                },
-                "example": {
-                  "error": "Beta is not enabled",
-                  "code": "BETA_NOT_ENABLED"
-                }
-              }
-            }
           }
         }
       },
@@ -53338,25 +53324,15 @@
             }
           },
           "403": {
-            "description": "The endpoints are not enabled for your team, or `visibility` is `everyone` without the \"Create views for the team\" permission",
+            "description": "`visibility` is `everyone` and the API key's user does not have the \"Create views for the team\" permission. Nothing is created.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReportDashboardError"
                 },
-                "examples": {
-                  "BETA_NOT_ENABLED": {
-                    "value": {
-                      "error": "Beta is not enabled",
-                      "code": "BETA_NOT_ENABLED"
-                    }
-                  },
-                  "ENTITY_VIEW_TEAM_NOT_ALLOWED": {
-                    "value": {
-                      "error": "You do not have the permission to create or edit dashboards shared with the team",
-                      "code": "ENTITY_VIEW_TEAM_NOT_ALLOWED"
-                    }
-                  }
+                "example": {
+                  "error": "You do not have the permission to create or edit dashboards shared with the team",
+                  "code": "ENTITY_VIEW_TEAM_NOT_ALLOWED"
                 }
               }
             }
@@ -53570,20 +53546,6 @@
             "content": {
               "text/plain": {
                 "example": "The authentication you supplied is incorrect"
-              }
-            }
-          },
-          "403": {
-            "description": "The Reports dashboards endpoints are not enabled for your team yet",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReportDashboardError"
-                },
-                "example": {
-                  "error": "Beta is not enabled",
-                  "code": "BETA_NOT_ENABLED"
-                }
               }
             }
           },
