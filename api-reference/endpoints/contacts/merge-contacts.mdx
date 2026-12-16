@@ -3,7 +3,7 @@ openapi: post /contacts/merge
 description: Merges up to 10 lemlist contacts into one survivor, moving everything attached to the deleted contacts onto it.
 ---
 
-Merges up to 10 lemlist contacts into one. The survivor (`primaryId`) keeps its id and every value it holds; its **empty** fields are filled from the other contacts, which are then deleted. A value the survivor already has is never overwritten.
+Merges up to 10 lemlist contacts into one. The survivor (`primaryId`) keeps its id and every value it holds; its owner too, even when it has none; its other **empty** fields are filled from the other contacts, which are then deleted. A value the survivor already has is never overwritten.
 
 **Email addresses** follow the same rule: the survivor keeps its own, a loser's addresses are dropped — unless the survivor has none, in which case it takes the first loser's.
 
