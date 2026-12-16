@@ -11427,6 +11427,275 @@
           }
         }
       },
+      "ReportWidgetQueryTimePeriod": {
+        "type": "object",
+        "description": "The period counted: a relative `code`, or both `from` and `to`. When both are sent, `from` and `to` are used. Empty: `L30day`. Codes and calendar days are resolved in the timezone of the call (see `timezone`).",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^(T|L|P)\\d*(day|week|month|quarter|year)$",
+            "description": "A relative period, resolved when the call runs: `T` this unit so far (`T1day`: today, `T1week`: this week, `T1month`: this month, `T1year`: this year), `L` the last complete units (`L7day`, `L30day`: the last 7 or 30 days, today excluded; `L1month`: last calendar month), `P` the last days, today included (`P7day`, `P30day`). A code that cannot be resolved answers `400` with `DASHBOARD_INVALID_PERIOD_CODE`.",
+            "example": "L30day"
+          },
+          "from": {
+            "type": "string",
+            "description": "Start of the period: a calendar day (`2026-06-01`), counted from the start of that day, or an ISO 8601 datetime with its offset (`2026-06-01T09:00:00+02:00`), used as is. Send it with `to`: one alone, or a datetime without an offset, answers `400`.",
+            "example": "2026-06-01"
+          },
+          "to": {
+            "type": "string",
+            "description": "End of the period: a calendar day, counted up to the end of that day (included), or an ISO 8601 datetime with its offset, used as is. Send it with `from`.",
+            "example": "2026-06-30"
+          }
+        }
+      },
+      "ReportWidgetQueryFilters": {
+        "type": "object",
+        "required": [
+          "timePeriod"
+        ],
+        "description": "The Reports filters the widget query reads. Each list is optional; the values of one list combine with OR, and `userIds`, `roleIds` and `userGroupIds` combine with AND: a rep must match every one set. A filter the widget does not read is listed in `ignoredFilters` of the response instead of being applied.",
+        "properties": {
+          "timePeriod": {
+            "$ref": "#/components/schemas/ReportWidgetQueryTimePeriod"
+          },
+          "campaignIds": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Restrict to these campaigns. A campaign the API key user does not see is left out of the query",
+            "items": {
+              "type": "string",
+              "pattern": "^cam_[a-zA-Z0-9]{17}$"
+            }
+          },
+          "labelIds": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Restrict to the campaigns holding these labels",
+            "items": {
+              "type": "string",
+              "pattern": "^lbl_[a-zA-Z0-9]{17}$"
+            }
+          },
+          "userIds": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Restrict to these team members",
+            "items": {
+              "type": "string",
+              "pattern": "^usr_[a-zA-Z0-9]{17}$"
+            }
+          },
+          "roleIds": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "Restrict to the team members holding these roles: `admin`, `member` or a custom role id (`rol_…`)",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "userGroupIds": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Restrict to the current members of these user groups",
+            "items": {
+              "type": "string",
+              "pattern": "^ugr_[a-zA-Z0-9]{17}$"
+            }
+          },
+          "sendUserEmails": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Restrict to the activities sent from these sender addresses. They are not checked and match only that exact address, case included: an address that sent nothing counts 0",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "channels": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Restrict to these channels, e.g. `email` or `linkedin`",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "ReportWidgetNamedFilterValue": {
+        "type": "object",
+        "description": "A filter value with its name, as the Reports filters show it.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The value sent"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name: the campaign, label, user group or role name, the member's full name. A sender email or a channel is its own name"
+          }
+        }
+      },
+      "ReportWidgetData": {
+        "type": "object",
+        "description": "The result of one Reports widget query.",
+        "required": [
+          "template",
+          "period",
+          "appliedFilters",
+          "ignoredFilters",
+          "widgetData"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "description": "The widget queried",
+            "example": "teamLeaderBoard"
+          },
+          "period": {
+            "type": "object",
+            "description": "The window the widget counted",
+            "required": [
+              "from",
+              "to",
+              "timezone"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Start of the window, ISO 8601 in UTC"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time",
+                "description": "End of the window, included, ISO 8601 in UTC"
+              },
+              "code": {
+                "type": "string",
+                "description": "The relative code resolved. Absent when the period was sent as `from` and `to`"
+              },
+              "timezone": {
+                "type": "string",
+                "description": "The IANA timezone the period and the time buckets were resolved in"
+              }
+            }
+          },
+          "appliedFilters": {
+            "type": "object",
+            "description": "The filters sent that the widget applied, by filter, each value with its name. A campaign the API key user does not see, or an id the team does not hold, is left out: it was not counted. Sender emails and channels come back as sent",
+            "properties": {
+              "campaignIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReportWidgetNamedFilterValue"
+                }
+              },
+              "labelIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReportWidgetNamedFilterValue"
+                }
+              },
+              "userIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReportWidgetNamedFilterValue"
+                }
+              },
+              "roleIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReportWidgetNamedFilterValue"
+                }
+              },
+              "userGroupIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReportWidgetNamedFilterValue"
+                }
+              },
+              "sendUserEmails": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReportWidgetNamedFilterValue"
+                }
+              },
+              "channels": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReportWidgetNamedFilterValue"
+                }
+              }
+            }
+          },
+          "ignoredFilters": {
+            "type": "array",
+            "description": "The filters sent that this widget does not read, and that were not applied: `campaignIds`, `labelIds`, `channels` and `sendUserEmails` on the sending capacity widgets, `channels` and `sendUserEmails` on the call and task widgets, `channels` on most others",
+            "items": {
+              "type": "string",
+              "enum": [
+                "campaignIds",
+                "labelIds",
+                "userIds",
+                "roleIds",
+                "userGroupIds",
+                "sendUserEmails",
+                "channels"
+              ]
+            }
+          },
+          "widgetData": {
+            "type": "object",
+            "description": "The widget's answer",
+            "properties": {
+              "data": {
+                "description": "The figures the widget renders on the Reports page. Their shape depends on `template`"
+              },
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Start of the window counted"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time",
+                "description": "End of the window counted"
+              },
+              "slot": {
+                "type": "string",
+                "description": "The time bucket of an over-time widget"
+              }
+            }
+          },
+          "truncated": {
+            "type": "object",
+            "description": "Set when a table widget (`campaignsPerformance`, `weeklyCohortBreakdown`, `callDurationByBdr`, `connectRateByPhoneNumber`, `sendingCapacityByRep`, `taskPerformanceByRep`) has more than 100 rows: `widgetData.data.rows` then holds 100 of them. The widget's averages and totals still cover every row",
+            "required": [
+              "returnedRows",
+              "totalRows"
+            ],
+            "properties": {
+              "returnedRows": {
+                "type": "integer",
+                "description": "The rows returned",
+                "example": 100
+              },
+              "totalRows": {
+                "type": "integer",
+                "description": "The rows of the whole table",
+                "example": 238
+              }
+            }
+          }
+        }
+      },
       "ReportDashboardError": {
         "type": "object",
         "description": "Error envelope returned by the Reports dashboards endpoints.",
@@ -53950,6 +54219,339 @@
                 "example": {
                   "error": "Dashboards not found: rpd_ExAmPlE3Cv9Nb4Yx6",
                   "code": "DASHBOARD_REORDER_NOT_FOUND"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/reports/widgets/query": {
+      "post": {
+        "summary": "Get Report Widget Data",
+        "description": "Runs one Reports widget for a period and filters, and answers its figures as the Reports page computes them. The widget does not need to be on a dashboard, and nothing is saved. The lemlist MCP server serves the same query as the `get_report_widget_data` tool.\n\nThe call reads as the API key user: only the campaigns they see are counted, and the period is resolved in their timezone unless `timezone` names one. A key that names no user reads as the team's first member.\n\nThe answer says what was counted: `period` gives the window resolved, `appliedFilters` names each filter value applied, and `ignoredFilters` lists the filters sent that the widget does not read, for example `campaignIds` on `teamSendingCapacity` or `channels` on `teamLeaderBoard`. `widgetData.data` holds the figures; its shape depends on `template`.\n\nLong tables are cut: `campaignsPerformance`, `weeklyCohortBreakdown`, `callDurationByBdr`, `connectRateByPhoneNumber`, `sendingCapacityByRep`, `taskPerformanceByRep` answer 100 rows at most, and `truncated` gives the total. They keep the campaigns with the most leads attempted, the reps or numbers with the most calls placed, the reps with the most tasks done, the latest cohorts, or the first reps by name on `sendingCapacityByRep`. `callFunnelPerLead` answers the 100 leads called most recently, `widgetData.data.totalItems` counting them all. Narrow the filters or the period to read the rest.\n\nA team runs at most 30 widget queries per minute, this endpoint and the MCP tool together. Past it, the call answers `429` with `RATE_LIMIT_EXCEEDED`. A call refused with `400` or `403` does not count.",
+        "operationId": "getReportWidgetData",
+        "tags": [
+          "Reports dashboards"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "template",
+                  "filters"
+                ],
+                "properties": {
+                  "template": {
+                    "type": "string",
+                    "enum": [
+                      "outreachSummary",
+                      "outreachVolumeOverTime",
+                      "campaignLeaderboard",
+                      "channelPerformance",
+                      "leadIssues",
+                      "teamLeaderBoard",
+                      "teamLeaderBoardFunnel",
+                      "activityBreakdownByRepAndChannel",
+                      "repTrendsOverTime",
+                      "sendingCapacityByRep",
+                      "totalMessagesSent",
+                      "messagesSentOverTime",
+                      "activitiesOverTime",
+                      "clickedRepliedInterestedOverTime",
+                      "totalClickedRepliedInterested",
+                      "teamSendingCapacity",
+                      "outreachKpi",
+                      "leadEngagementRecap",
+                      "leadEngagementOverTime",
+                      "leadChurnOverTime",
+                      "leadEngagementPerformanceCohort",
+                      "campaignPerformance",
+                      "emailSenderPerformance",
+                      "campaignLeadsWidget",
+                      "emailPerformance",
+                      "linkedinPerformance",
+                      "whatsappPerformance",
+                      "smsPerformance",
+                      "callKpi",
+                      "callPerformance",
+                      "callFunnelByContact",
+                      "callActivityVolume",
+                      "callActivityByBdr",
+                      "callDurationVolume",
+                      "callDurationByBdr",
+                      "bestTimeToCall",
+                      "callStatusSummary",
+                      "callFunnelPerLead",
+                      "connectRateOverTime",
+                      "connectRateByPhoneNumber",
+                      "taskOverview",
+                      "taskPerformanceByRep",
+                      "weeklyCohortBreakdown",
+                      "campaignsPerformance",
+                      "crossCampaignStepPerformance"
+                    ],
+                    "description": "Widget to query, among those of the Reports page:\n- `outreachSummary`: leads attempted, delivered, engaged, replied and interested, with the change vs the previous period.\n- `outreachVolumeOverTime`: outreach volume over time.\n- `campaignLeaderboard`: best campaigns and campaigns needing attention, by reply and interested rate.\n- `channelPerformance`: funnel compared across channels.\n- `leadIssues`: bounced, not interested and unsubscribed leads.\n- `teamLeaderBoard`: reps ranked by their lead funnel.\n- `teamLeaderBoardFunnel`: the team funnel, from attempted to interested.\n- `activityBreakdownByRepAndChannel`: activity counts per rep and channel.\n- `repTrendsOverTime`: each rep's funnel over time.\n- `teamSendingCapacity` / `sendingCapacityByRep`: average daily sends vs the daily sending limits, for the team or per rep.\n- `totalMessagesSent` / `messagesSentOverTime`: email and LinkedIn messages sent, in total or over time.\n- `activitiesOverTime`: sending activities over time, by activity type.\n- `clickedRepliedInterestedOverTime` / `totalClickedRepliedInterested`: lead activities over time, or in total.\n- `outreachKpi`: activity counts per outreach action (email, LinkedIn invite, message and visit, WhatsApp, SMS, call), with the change vs the previous period.\n- `leadEngagementRecap` / `leadEngagementOverTime`: the lead funnel, in total or over time.\n- `leadChurnOverTime`: leads not delivered, not interested or unsubscribed over time.\n- `leadEngagementPerformanceCohort`: the lead funnel by first-contact cohort.\n- `campaignPerformance`: the lead funnel per campaign.\n- `emailSenderPerformance`: sending performance per sender.\n- `campaignLeadsWidget`: the leads of a campaign; set `filters.campaignIds`.\n- `emailPerformance` / `linkedinPerformance` / `whatsappPerformance` / `smsPerformance`: the activity card of each channel, counted per message.\n- `callKpi`: calls attempted and connected, positive connects and time on calls, with the change vs the previous period.\n- `callPerformance`: outbound calls attempted, connected and positive connects.\n- `callFunnelByContact`: contacts called, connected and positive.\n- `callActivityVolume` / `callActivityByBdr`: calls over time, for the team or per rep.\n- `callDurationVolume` / `callDurationByBdr`: call duration over time, or calling performance per rep.\n- `connectRateOverTime`: connect rate per rep over time.\n- `connectRateByPhoneNumber`: calling performance per calling number.\n- `bestTimeToCall`: calls by day of the week and hour.\n- `callStatusSummary`: calls by status.\n- `callFunnelPerLead`: the latest call of each lead.\n- `taskOverview` / `taskPerformanceByRep`: open, overdue, done and ignored tasks, for the team or per rep.\n- `weeklyCohortBreakdown` / `campaignsPerformance` / `crossCampaignStepPerformance`: campaign funnel breakdowns.",
+                    "example": "teamLeaderBoard"
+                  },
+                  "filters": {
+                    "$ref": "#/components/schemas/ReportWidgetQueryFilters"
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "IANA timezone the period and the time buckets are resolved in, e.g. `America/New_York`. Omitted: the API key user's timezone, else `Europe/Paris`. An unknown timezone reads as `UTC`; `period.timezone` gives the one used"
+                  },
+                  "slot": {
+                    "type": "string",
+                    "enum": [
+                      "hour",
+                      "day",
+                      "week",
+                      "month",
+                      "year"
+                    ],
+                    "description": "Time bucket of an over-time widget. Omitted: the widget's default"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Display mode of a widget that offers several, e.g. `interested` or `bounced` on `campaignLeaderboard` (default: `replied`), or one channel tab of `campaignsPerformance`: `email`, `linkedin`, `whatsapp` or `sms` (default: all channels)"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "Rows of a paginated table widget. Omitted: 5 on `campaignPerformance`, `emailSenderPerformance`, `leadEngagementPerformanceCohort` and `campaignLeadsWidget`, 10 on `teamLeaderBoard`, `teamLeaderBoardFunnel` and `activityBreakdownByRepAndChannel`. Other widgets ignore it"
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "0-based page of a paginated table widget (`campaignPerformance`, `campaignLeadsWidget`, `emailSenderPerformance`, `teamLeaderBoard`, `teamLeaderBoardFunnel`, `activityBreakdownByRepAndChannel`): `1` is the second page"
+                  },
+                  "sortBy": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Column a table widget is sorted by, e.g. `replied` on `teamLeaderBoard`"
+                  },
+                  "sortDirection": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      -1
+                    ],
+                    "description": "`1` ascending, `-1` descending"
+                  },
+                  "filter": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "description": "The lead states `campaignLeadsWidget` keeps",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "callStatusFilter": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "description": "The call statuses a call widget keeps (`callActivityVolume`, `callActivityByBdr`, `callDurationVolume`, `bestTimeToCall`)",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  }
+                }
+              },
+              "examples": {
+                "Relative period": {
+                  "value": {
+                    "template": "teamLeaderBoard",
+                    "filters": {
+                      "timePeriod": {
+                        "code": "L30day"
+                      },
+                      "campaignIds": [
+                        "cam_ExAmPlEVW1ySnPyQi"
+                      ],
+                      "channels": [
+                        "email"
+                      ]
+                    }
+                  }
+                },
+                "Calendar days": {
+                  "value": {
+                    "template": "campaignsPerformance",
+                    "mode": "email",
+                    "filters": {
+                      "timePeriod": {
+                        "from": "2026-06-01",
+                        "to": "2026-06-30"
+                      }
+                    },
+                    "timezone": "America/New_York"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The widget figures, with the period and the filters they cover",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ReportWidgetData"
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "template": "teamLeaderBoard",
+                    "period": {
+                      "from": "2026-05-16T22:00:00.000Z",
+                      "to": "2026-06-15T21:59:59.999Z",
+                      "code": "L30day",
+                      "timezone": "Europe/Paris"
+                    },
+                    "appliedFilters": {
+                      "campaignIds": [
+                        {
+                          "id": "cam_ExAmPlEVW1ySnPyQi",
+                          "name": "Q2 outbound"
+                        }
+                      ]
+                    },
+                    "ignoredFilters": [
+                      "channels"
+                    ],
+                    "widgetData": {
+                      "data": {
+                        "data": [
+                          {
+                            "sendUserId": "usr_ExAmPlESSQJCnQb3u",
+                            "sendUserEmail": "john@example.com",
+                            "firstName": "John",
+                            "lastName": "Doe",
+                            "attempted": 412,
+                            "delivered": 398,
+                            "engaged": 205,
+                            "replied": 41,
+                            "interested": 13
+                          },
+                          {
+                            "sendUserId": "usr_ExAmPlEq9kbkEr50v",
+                            "sendUserEmail": "jane@example.com",
+                            "firstName": "Jane",
+                            "lastName": "Smith",
+                            "attempted": 356,
+                            "delivered": 340,
+                            "engaged": 171,
+                            "replied": 33,
+                            "interested": 9
+                          }
+                        ],
+                        "stats": [
+                          {
+                            "preFilterCount": 2,
+                            "totals": {
+                              "attempted": 760,
+                              "delivered": 731,
+                              "engaged": 372,
+                              "replied": 74,
+                              "interested": 22
+                            }
+                          }
+                        ]
+                      },
+                      "from": "2026-05-16T22:00:00.000Z",
+                      "to": "2026-06-15T21:59:59.999Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body: an unknown template, a value out of bounds or of the wrong type, an unreadable date, a datetime without an offset, `from` without `to` or the reverse, or a period code that cannot be resolved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "examples": {
+                  "ROUTE_BAD_REQUEST": {
+                    "value": {
+                      "error": "Route bad request",
+                      "code": "ROUTE_BAD_REQUEST"
+                    }
+                  },
+                  "DASHBOARD_INVALID_PERIOD_CODE": {
+                    "value": {
+                      "error": "Unsupported timePeriod.code",
+                      "code": "DASHBOARD_INVALID_PERIOD_CODE"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key. A key that names no user and resolves no team member answers `{ \"error\": \"Route unauthorized\", \"code\": \"ROUTE_UNAUTHORIZED\" }` in JSON instead.",
+            "content": {
+              "text/plain": {
+                "example": "The authentication you supplied is incorrect"
+              }
+            }
+          },
+          "403": {
+            "description": "The widget query is not enabled for your team yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "example": {
+                  "error": "Beta is not enabled",
+                  "code": "BETA_NOT_ENABLED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The API key user sees none of the campaigns filtered, or no campaign at all",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "example": {
+                  "error": "Campaign not found",
+                  "code": "CAMPAIGN_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The team ran 30 widget queries in the last minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDashboardError"
+                },
+                "example": {
+                  "error": "Too many attempts. Please try again shortly.",
+                  "code": "RATE_LIMIT_EXCEEDED"
                 }
               }
             }
