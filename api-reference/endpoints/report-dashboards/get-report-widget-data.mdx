@@ -1,0 +1,15 @@
+---
+openapi: post /v2/reports/widgets/query
+description: Reads the figures of one Reports widget for a period and filters.
+---
+import {SnippetObjectReference} from '/snippets/snippet-object-reference.jsx'
+
+<SnippetObjectReference objectName="Report dashboard" objectPath="report-dashboard" />
+
+<Note>
+Take the filter ids from [Get Many Campaigns](/api-reference/endpoints/campaigns/get-many-campaigns), [Get Team](/api-reference/endpoints/team/get-team) for the members and [List User Groups](/api-reference/endpoints/user-groups/list-user-groups). Before showing the figures, read `appliedFilters` and `ignoredFilters`: a filter value missing from the first, or a filter listed in the second, was not counted.
+</Note>
+
+<Warning>
+This endpoint is in closed beta. It answers `403` with the code `BETA_NOT_ENABLED` unless the MCP apps beta is enabled for your team.
+</Warning>
