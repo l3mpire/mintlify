@@ -11547,6 +11547,7 @@
         "description": "The result of one Reports widget query.",
         "required": [
           "template",
+          "widget",
           "period",
           "appliedFilters",
           "ignoredFilters",
@@ -11557,6 +11558,68 @@
             "type": "string",
             "description": "The widget queried",
             "example": "teamLeaderBoard"
+          },
+          "widget": {
+            "type": "object",
+            "description": "The widget options the query ran with: the ones sent and, for those not sent, the widget's defaults on the Reports page (time bucket, display mode, channel tab, table order)",
+            "required": [
+              "template"
+            ],
+            "properties": {
+              "template": {
+                "type": "string",
+                "description": "The widget queried"
+              },
+              "slot": {
+                "type": "string",
+                "description": "Time bucket of an over-time widget"
+              },
+              "mode": {
+                "type": "string",
+                "description": "Display mode of a widget that offers several"
+              },
+              "channelFilter": {
+                "type": "array",
+                "description": "The channel tab of a widget that has one: the channels it counts. On `activitiesOverTime`, the channels sent in `filters.channels`, else `linkedin`",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "callStatusFilter": {
+                "type": "array",
+                "description": "The call statuses a call widget keeps",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "filter": {
+                "type": "array",
+                "description": "The lead states `campaignLeadsWidget` keeps",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "limit": {
+                "type": "integer",
+                "description": "Rows of a paginated table widget"
+              },
+              "page": {
+                "type": "integer",
+                "description": "0-based page of a paginated table widget"
+              },
+              "sortBy": {
+                "type": "string",
+                "description": "Column the rows of a table widget are sorted by"
+              },
+              "sortDirection": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  -1
+                ],
+                "description": "`1` ascending, `-1` descending"
+              }
+            }
           },
           "period": {
             "type": "object",
@@ -11589,7 +11652,7 @@
           },
           "appliedFilters": {
             "type": "object",
-            "description": "The filters sent that the widget applied, by filter, each value with its name. A campaign the API key user does not see, or an id the team does not hold, is left out: it was not counted. Sender emails and channels come back as sent",
+            "description": "The filters sent that the widget applied, by filter, each value with its name. A campaign the API key user does not see, or an id the team does not hold, is left out: it was not counted. Sender emails come back as sent. Channels are the ones the widget counted: those sent or, on `activitiesOverTime` when none was sent, its default channel tab (`linkedin`)",
             "properties": {
               "campaignIds": {
                 "type": "array",
@@ -11649,6 +11712,27 @@
                 "sendUserEmails",
                 "channels"
               ]
+            }
+          },
+          "callStatuses": {
+            "type": "array",
+            "description": "On the call widgets that key their figures by call status (`callKpi`, `callPerformance`, `callFunnelByContact`, `callActivityVolume`, `callActivityByBdr`, `callDurationByBdr`, `callStatusSummary`, `connectRateOverTime`, `connectRateByPhoneNumber`): the team's call statuses, deleted ones included",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "label"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "The status as the figures key it"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "The status as the team names it"
+                }
+              }
             }
           },
           "widgetData": {
@@ -54319,7 +54403,7 @@
                       "month",
                       "year"
                     ],
-                    "description": "Time bucket of an over-time widget. Omitted: the widget's default"
+                    "description": "Time bucket of an over-time widget. Omitted: the widget's default on the Reports page, returned in `widget.slot`"
                   },
                   "mode": {
                     "type": "string",
@@ -54340,7 +54424,7 @@
                   "sortBy": {
                     "type": "string",
                     "maxLength": 200,
-                    "description": "Column a table widget is sorted by, e.g. `replied` on `teamLeaderBoard`"
+                    "description": "Column a table widget is sorted by, e.g. `replied` on `teamLeaderBoard`. Omitted: the order the Reports page opens the table in, returned in `widget.sortBy` and `widget.sortDirection`"
                   },
                   "sortDirection": {
                     "type": "integer",
@@ -54348,7 +54432,7 @@
                       1,
                       -1
                     ],
-                    "description": "`1` ascending, `-1` descending"
+                    "description": "`1` ascending, `-1` descending. Omitted with a `sortBy`: `-1`"
                   },
                   "filter": {
                     "type": "array",
@@ -54423,6 +54507,12 @@
                 "example": {
                   "data": {
                     "template": "teamLeaderBoard",
+                    "widget": {
+                      "template": "teamLeaderBoard",
+                      "limit": 10,
+                      "sortBy": "replied",
+                      "sortDirection": -1
+                    },
                     "period": {
                       "from": "2026-05-16T22:00:00.000Z",
                       "to": "2026-06-15T21:59:59.999Z",
