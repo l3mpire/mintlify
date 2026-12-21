@@ -1,0 +1,12 @@
+---
+title: Overview board
+openapi-schema: OverviewBoard
+---
+
+An Overview board is a page of widgets shown in the Overview tab of the Company panel or of the Contact panel. The two panels hold separate boards. Each user sees the built-in board, the boards shared with the team and their own private boards, and picks the one the panel opens on.
+
+Use [List Overview Boards](/api-reference/endpoints/overview-boards/list-overview-boards) to read them, [Get Overview Widget Catalog](/api-reference/endpoints/overview-boards/get-overview-widget-catalog) to discover the widget types a panel offers and the fields a widget can show, then [Create Overview Board](/api-reference/endpoints/overview-boards/create-overview-board) or [Update Overview Board](/api-reference/endpoints/overview-boards/update-overview-board) to build one. [Set Default Overview Board](/api-reference/endpoints/overview-boards/set-default-overview-board) picks the board a user opens the panel on, and [Delete Overview Board](/api-reference/endpoints/overview-boards/delete-overview-board) removes a custom board.
+
+A board is named by its `panel` and its id: the built-in board has the id `default` on both panels.
+
+The Overview boards endpoints act for the user the API key belongs to. The lemlist MCP server exposes the same operations as tools (`get_overview_widget_catalog`, `get_overview_boards`, `create_overview_board`, `update_overview_board`, `delete_overview_board`, `set_default_overview_board`).
