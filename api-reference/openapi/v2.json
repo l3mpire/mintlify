@@ -1430,6 +1430,10 @@
             "type": "string",
             "description": "User role in the team (admin, member, etc.)"
           },
+          "language": {
+            "type": "string",
+            "description": "lemlist interface language of the user (`en`, `fr`, `es` or `de`). Absent when the user never chose one: lemlist then follows the browser's language. Change it with `PATCH /users/{userId}/language`."
+          },
           "linkedIn": {
             "type": "object",
             "description": "LinkedIn integration settings",
@@ -14841,6 +14845,7 @@
                   "_id": "usr_Hv3pXc8RtW2nLq6Ya",
                   "email": "john@example.com",
                   "role": "admin",
+                  "language": "en",
                   "linkedIn": {
                     "linkedinUrl": "https://www.linkedin.com/in/john-doe",
                     "status": true,
@@ -45116,6 +45121,108 @@
             "content": {
               "text/plain": {
                 "example": "Bad method"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{userId}/language": {
+      "patch": {
+        "summary": "Update User Language",
+        "tags": ["Users"],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the user whose language to change (usr_xxx): the user the API key acts as, who created it. The language is a personal setting, so any other user is refused",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The language to set. Unknown fields are refused.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["language"],
+                "additionalProperties": false,
+                "properties": {
+                  "language": {
+                    "type": "string",
+                    "enum": ["en", "fr", "es", "de"],
+                    "description": "lemlist interface language: `en` English, `fr` French, `es` Spanish, `de` German"
+                  }
+                }
+              },
+              "example": {
+                "language": "fr"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The language set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "userId": {
+                          "type": "string",
+                          "description": "ID of the user (usr_xxx)"
+                        },
+                        "language": {
+                          "type": "string",
+                          "enum": ["en", "fr", "es", "de"],
+                          "description": "The language now set"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "userId": "usr_GucpKQIAlgxSfBRRo",
+                    "language": "fr"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A userId other than the user the API key acts as, a teammate included (`LANGUAGE_NOT_OWN`); or an invalid request: a missing or unsupported language, an unknown field or a malformed userId (`VALIDATION_ERROR`, each refused field in `details.issues`)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "You can only change your own language",
+                  "code": "LANGUAGE_NOT_OWN"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key does not resolve a user"
+          },
+          "405": {
+            "description": "Method other than PATCH"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Internal error",
+                  "code": "INTERNAL_ERROR"
+                }
               }
             }
           }
