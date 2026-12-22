@@ -30607,6 +30607,16 @@
             "example": "{\"type\":\"group\",\"id\":\"root\",\"connector\":\"and\",\"children\":[{\"type\":\"condition\",\"id\":\"c1\",\"property\":\"contactLeadStatus\",\"operator\":\"is_any_of\",\"value\":[\"Email sent\"]}]}"
           },
           {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "description": "IANA timezone the query reads its days in, `UTC` when omitted. Relative dates of `advancedFilters` (e.g. this day) and a date without time in `dueDateFrom`, `dueDateTo`, `completedAtFrom` or `completedAtTo` (read as 00:00 of that day) resolve in this zone. An unknown zone returns a 400.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Australia/Brisbane"
+          },
+          {
             "name": "include",
             "in": "query",
             "required": false,
