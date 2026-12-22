@@ -41,3 +41,11 @@ On an update, send `jobPostConfidence`, `jobPostWindowDays` and `maxIdentificati
 
 To monitor company lists, attach them with [Monitor CRM Lists with a Signal Agent](/api-reference/endpoints/watch-list/associate-crm-lists). The agent matches companies by domain: a company without one is left out, and the `warnings` of the create and update responses tell you when. Each signal costs 100 credits. A company is signaled once per agent, even after a filter change.
 </Note>
+
+<Note>
+For an `eventAttendees` agent (the people attending the LinkedIn events you name), `eventUrls` (`in`, up to 20) is required: LinkedIn event pages (`https://www.linkedin.com/events/<slug><id>/`), each holding the numeric id of the event. A URL without that id, or more than 20 URLs, is a `400 WATCH_LIST_API_INVALID_FILTERS` with reason `INVALID_FILTER_VALUE`. The URLs are stored in one canonical form, duplicates merged. `maxIdentificationsPerDay` (`in`, one integer from 1 to 9,999) is required; when absent, the API sets 20.
+
+Optional filters: `persona`, `customPersonaTitles`, `location` (country names, the location of the person), `companyIndustries` and `companySizes` (`in` and `out`), `allowUnknownIndustry` and `includeRelatedIndustries` (`in`), `companyLinkedinUrls` (`out`: LinkedIn company pages whose employees are left out) and `crmListIds` (`out`: the company lists to exclude). A `companyLinkedinUrls` value that is not a company page is refused with `EVENT_ATTENDEES_INVALID_COMPANY_LINKEDIN_URL`, unless the agent stays a draft.
+
+This type monitors the whole market only: [Monitor CRM Lists with a Signal Agent](/api-reference/endpoints/watch-list/associate-crm-lists) answers `WATCH_INTENT_INVALID_SEGMENT_TYPE`. Each signal costs 50 credits. There is one signal per person and event: the same person at a second event is a new signal.
+</Note>

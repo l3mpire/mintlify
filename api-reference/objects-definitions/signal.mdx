@@ -22,3 +22,7 @@ For `forecastedIpo`, `forecastedAcquisition` and `forecastedFunding` signals, th
 <Note>
 For `jobPostBuyerIntent` signals, the company is one whose recent job posts mention buying-intent topics the agent follows. The `jobPostBuyerIntent*` fields of `signalData` describe the match: the topics found, the most confident first, TheirStack's confidence on the first one, and the most recent matching job post. A company is signaled once per agent, even after a filter change. Contacts come from the agent's persona sourcing.
 </Note>
+
+<Note>
+For `eventAttendees` signals, `contact` is a person attending one of the LinkedIn events of the agent's `eventUrls`, and `company` their company. The `eventAttendees*` fields of `signalData` carry the event page, the persona the person matched, the day the provider detected them, their location, their company's size and industry, and the city and country of its headquarters. There is one signal per person and event; when the provider sends no event page, `eventAttendeesEventUrl` is absent and all the events of a person make one signal.
+</Note>
