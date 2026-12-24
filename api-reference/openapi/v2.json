@@ -2963,9 +2963,10 @@
             "type": "string",
             "enum": [
               "contact",
-              "company"
+              "company",
+              "deal"
             ],
-            "description": "Whether the field belongs to the contact or to its company."
+            "description": "Whether the field belongs to the contact, to its company or to its CRM deals. `deal` only for teams with Deals enabled."
           },
           "type": {
             "type": "string",
@@ -34022,7 +34023,7 @@
     "/v2/contacts/filters": {
       "get": {
         "summary": "List Contact Filters",
-        "description": "Lists every field addressable by `advancedFilters` on `GET /v2/contacts`, with its type, its allowed operators and the flat query parameter that addresses it, when there is one. The team's custom fields are included.",
+        "description": "Lists every field addressable by `advancedFilters` on `GET /v2/contacts`, with its type, its allowed operators and the flat query parameter that addresses it, when there is one. The team's custom fields are included. For teams with Deals enabled, the fields of the contact's CRM deals are included too.",
         "tags": [
           "Contacts"
         ],
@@ -51029,7 +51030,7 @@
     "/views/fields": {
       "get": {
         "summary": "Get View Fields",
-        "description": "Lists the fields a view of that list can filter on: the filters the page offers, the team's custom fields included, each with its type and operators. Fields the page only offers with a connected CRM are left out when the team has none.\n\n`options` lists the values a field accepts when the page lists them (statuses, picklist values): send an option's `value`, not its `label`. On a user, list or campaign field, `options` holds only the special values (such as `__me__`, the user viewing the list) and the field also takes record ids.\n\n`columns` lists the columns a task view can show, in the order of the Tasks page column picker: the base columns, then the contact, company and custom field columns. `sortable` flags the ones a `sort` can take. It is empty for contacts and companies, whose views do not take sort or columns yet.",
+        "description": "Lists the fields a view of that list can filter on: the filters the page offers, the team's custom fields included, each with its type and operators. Fields the page only offers with a connected CRM are left out when the team has none. For teams with Deals enabled, contacts and companies also list the fields of the record's CRM deals (`deal.*` and `cf_deal_*`).\n\n`options` lists the values a field accepts when the page lists them (statuses, picklist values): send an option's `value`, not its `label`. On a user, list or campaign field, `options` holds only the special values (such as `__me__`, the user viewing the list) and the field also takes record ids.\n\n`columns` lists the columns a task view can show, in the order of the Tasks page column picker: the base columns, then the contact, company and custom field columns. `sortable` flags the ones a `sort` can take. It is empty for contacts and companies, whose views do not take sort or columns yet.",
         "operationId": "getViewFields",
         "tags": [
           "Views"

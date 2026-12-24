@@ -13,13 +13,32 @@ Each row tells you how a field can be addressed:
   `null`, go through `advancedFilters`.
 - **`custom: true`** marks one of your team's custom fields. They are resolved per team,
   so this response is the authoritative list for your account.
-- **`scope`** says whether the field belongs to the contact or to its company.
+- **`scope`** says whether the field belongs to the contact, to its company or to its CRM
+  deals.
 - **`values`** is always `null`: the allowed values of owners, contact lists, statuses and
   campaigns come from their own endpoints.
 
 Use `scope` to keep only the contact or the company fields, and `search` to match a field
 id or label. The list and the search read the same catalogue the search validates
 against, so every operator listed is one the search accepts.
+
+## Filtering on deals
+
+Available only to teams with Deals enabled. `search=deal` lists the fields: `deal.hasDeal`,
+`deal.status`, `deal.crmPipelineId`, `deal.crmStageId`, `deal.owner`, `deal.amount`,
+`deal.closeDate`, and your deal custom fields as `cf_deal_<name>`. The `scope` parameter does
+not take `deal`.
+
+- Any deal of the contact counts, not only its primary one.
+- Conditions joined by `and` in one group must all be met by the same deal. Conditions joined
+  by `or` are each read on their own.
+- `is_not` and `is_none_of` ask for a deal that is not that value. For the contacts without
+  any deal, use `deal.hasDeal` with `is_false`.
+- Pipeline, stage and status values are listed by
+  [Get View Fields](/api-reference/endpoints/views/get-view-fields).
+- On Search Contacts, a deal filter matching too many contacts answers `400`
+  `DEAL_RECORD_FILTER_TOO_LARGE`, and one too slow to read `503` `DEAL_PAGE_TOO_SLOW`: narrow
+  the filters.
 
 <Note>
   This route answers `{ "data": [...], "total": n }` — `data`, where
