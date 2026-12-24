@@ -18,7 +18,7 @@
   "tags": [
     {
       "name": "Duplicates",
-      "description": "The contacts and companies lemlist suspects are one record, grouped per reason, as the Duplicates screen shows them. In closed beta."
+      "description": "The contacts and companies lemlist suspects are one record, grouped per reason, as the Duplicates screen shows them."
     },
     {
       "name": "Enrichment Providers",
@@ -12258,7 +12258,7 @@
     "/duplicates/merge": {
       "post": {
         "summary": "Merge Duplicate Groups",
-        "description": "Merges the duplicate groups of one record type and one reason, as the Duplicates screen's bulk merge does, in two calls. Without `confirmed`, the call previews the merge and writes nothing. Called again with `confirmed: true` and `expectedCount` set to the preview's `groups`, it queues the merge and returns its `batchId`.\n\nIn each group, the surviving record keeps its id and values and takes the empty fields of the others, which are deleted. There is no undo.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "description": "Merges the duplicate groups of one record type and one reason, as the Duplicates screen's bulk merge does, in two calls. Without `confirmed`, the call previews the merge and writes nothing. Called again with `confirmed: true` and `expectedCount` set to the preview's `groups`, it queues the merge and returns its `batchId`.\n\nIn each group, the surviving record keeps its id and values and takes the empty fields of the others, which are deleted. There is no undo.",
         "operationId": "mergeDuplicateGroups",
         "tags": [
           "Duplicates"
@@ -12373,15 +12373,15 @@
             }
           },
           "403": {
-            "description": "The duplicates beta is not enabled for your team (`BETA_NOT_ENABLED`), or your role may not delete the records a merge deletes (`ENTITY_MERGE_DELETE_NOT_ALLOWED`)",
+            "description": "Your role may not delete the records a merge deletes (`ENTITY_MERGE_DELETE_NOT_ALLOWED`)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DuplicateGroupError"
                 },
                 "example": {
-                  "error": "Beta is not enabled",
-                  "code": "BETA_NOT_ENABLED"
+                  "error": "A merge deletes the merged records, and your role is not allowed to delete them",
+                  "code": "ENTITY_MERGE_DELETE_NOT_ALLOWED"
                 }
               }
             }
@@ -12434,7 +12434,7 @@
     "/duplicates/merge/{batchId}": {
       "get": {
         "summary": "Get Duplicate Merge Status",
-        "description": "Returns where a merge started by Merge Duplicate Groups stands: its groups per state, and `done` once none is pending. A merge is forgotten 30 days after it ended.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "description": "Returns where a merge started by Merge Duplicate Groups stands: its groups per state, and `done` once none is pending. A merge is forgotten 30 days after it ended.",
         "operationId": "getDuplicateMergeStatus",
         "tags": [
           "Duplicates"
@@ -12488,20 +12488,6 @@
               }
             }
           },
-          "403": {
-            "description": "The duplicates beta is not enabled for your team",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateGroupError"
-                },
-                "example": {
-                  "error": "Beta is not enabled",
-                  "code": "BETA_NOT_ENABLED"
-                }
-              }
-            }
-          },
           "404": {
             "description": "No merge of your team has this id, or it ended more than 30 days ago",
             "content": {
@@ -12550,7 +12536,7 @@
     "/duplicates/dismiss": {
       "post": {
         "summary": "Dismiss Duplicate Groups",
-        "description": "Marks the duplicate groups of one record type and one reason as not duplicates, as the Duplicates screen's Dismiss does: they are no longer proposed, and no record changes. There is no undo.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "description": "Marks the duplicate groups of one record type and one reason as not duplicates, as the Duplicates screen's Dismiss does: they are no longer proposed, and no record changes. There is no undo.",
         "operationId": "dismissDuplicateGroups",
         "tags": [
           "Duplicates"
@@ -12602,20 +12588,6 @@
               }
             }
           },
-          "403": {
-            "description": "The duplicates beta is not enabled for your team",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateGroupError"
-                },
-                "example": {
-                  "error": "Beta is not enabled",
-                  "code": "BETA_NOT_ENABLED"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized - invalid or missing API key",
             "content": {
@@ -12650,7 +12622,7 @@
     "/duplicates/counts": {
       "get": {
         "summary": "Count Duplicate Groups",
-        "description": "Counts your team's open duplicate groups, per record type and per reason: the numbers of the Duplicates screen tabs, which list the contacts and the companies lemlist suspects are one record.\n\nA reason absent from `byReason` has no open group.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "description": "Counts your team's open duplicate groups, per record type and per reason: the numbers of the Duplicates screen tabs, which list the contacts and the companies lemlist suspects are one record.\n\nA reason absent from `byReason` has no open group.",
         "operationId": "countDuplicateGroups",
         "tags": [
           "Duplicates"
@@ -12695,20 +12667,6 @@
               }
             }
           },
-          "403": {
-            "description": "The duplicates beta is not enabled for your team",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateGroupError"
-                },
-                "example": {
-                  "error": "Beta is not enabled",
-                  "code": "BETA_NOT_ENABLED"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -12729,7 +12687,7 @@
     "/duplicates": {
       "get": {
         "summary": "List Duplicate Groups",
-        "description": "Lists your team's open duplicate groups of one record type, newest first, as the Duplicates screen shows them. A group holds the records of one type that collide for one reason; a record can sit in several groups of different reasons.\n\nUse `query` to find the groups of a given record, by its name, email, domain, LinkedIn URL or CRM id (the CRM id whole). A search reads at most 500 matching records: when it matches more, `meta.searchTruncated` is `true` and some groups are missing, so narrow the search.\n\nThis endpoint is in closed beta and answers `403` unless the beta is enabled for your team.",
+        "description": "Lists your team's open duplicate groups of one record type, newest first, as the Duplicates screen shows them. A group holds the records of one type that collide for one reason; a record can sit in several groups of different reasons.\n\nUse `query` to find the groups of a given record, by its name, email, domain, LinkedIn URL or CRM id (the CRM id whole). A search reads at most 500 matching records: when it matches more, `meta.searchTruncated` is `true` and some groups are missing, so narrow the search.",
         "operationId": "listDuplicateGroups",
         "tags": [
           "Duplicates"
@@ -12898,20 +12856,6 @@
                 "example": {
                   "error": "Route unauthorized",
                   "code": "ROUTE_UNAUTHORIZED"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The duplicates beta is not enabled for your team",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateGroupError"
-                },
-                "example": {
-                  "error": "Beta is not enabled",
-                  "code": "BETA_NOT_ENABLED"
                 }
               }
             }
