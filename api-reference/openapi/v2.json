@@ -13224,7 +13224,9 @@
           "companyRunningAds",
           "linkedinProfileViews",
           "personBuyingIntent",
-          "marketExpansion"
+          "marketExpansion",
+          "jobPostBuyerIntent",
+          "eventAttendees"
         ]
       },
       "TableSignalSourceFieldColumn": {
@@ -13298,6 +13300,10 @@
             "type": "string",
             "description": "Signal agent name"
           },
+          "emoji": {
+            "type": "string",
+            "description": "Emoji shown next to the agent name. Absent when the agent has none"
+          },
           "type": {
             "$ref": "#/components/schemas/TableSignalType"
           },
@@ -13332,7 +13338,7 @@
       },
       "TableSignalSourceLinkedWatchList": {
         "type": "object",
-        "description": "A signal agent linked to the table. A deleted agent has no `name` nor `type` left.",
+        "description": "A signal agent linked to the table. A deleted agent has no `name`, `emoji` nor `type` left.",
         "required": [
           "watchListId",
           "status",
@@ -13348,6 +13354,10 @@
             "type": "string",
             "description": "Signal agent name"
           },
+          "emoji": {
+            "type": "string",
+            "description": "Emoji shown next to the agent name. Absent when the agent has none"
+          },
           "type": {
             "$ref": "#/components/schemas/TableSignalType"
           },
@@ -13362,7 +13372,7 @@
           },
           "linkedBy": {
             "type": "string",
-            "description": "Id of the user who linked the agent; the auto run of its rows bills this user while in the team"
+            "description": "Id of the user who linked the agent. The auto run of its rows is billed to the table's owner (`owner`), not to this user"
           },
           "linkedAt": {
             "type": "string",
