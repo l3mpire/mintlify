@@ -1,0 +1,11 @@
+---
+openapi: put /overview-boards
+description: Edits the name, icon, visibility or widgets of an Overview board.
+---
+import {SnippetObjectReference} from '/snippets/snippet-object-reference.jsx'
+
+<SnippetObjectReference objectName="Overview board" objectPath="overview-board" />
+
+<Warning>
+`widgets` replaces the whole list: a widget left out is removed from the board. Send every widget to keep with its `id`, taken from [List Overview Boards](/api-reference/endpoints/overview-boards/list-overview-boards).
+</Warning>

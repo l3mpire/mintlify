@@ -1,0 +1,14 @@
+---
+openapi: patch /users/{userId}/language
+description: Sets the language of the lemlist interface for the user the API key acts as.
+---
+
+<Note>
+The language is a personal setting: the API key acts as the user who created it, and only that user's language can be changed. Any other `userId`, a teammate included, answers `400` (`LANGUAGE_NOT_OWN`), whatever the role of the key's creator.
+</Note>
+
+## Supported languages
+
+`en` (English), `fr` (French), `es` (Spanish) and `de` (German). Any other value, or a field other than `language`, is refused with `400` (`VALIDATION_ERROR`).
+
+lemlist shows the new language on its next load: a lemlist tab already open keeps its language until the user reloads it. Read the current language from the `language` field of [`GET /users/{userId}`](/api-reference/endpoints/users/get-user), absent when the user never chose one.
