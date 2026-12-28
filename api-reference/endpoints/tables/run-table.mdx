@@ -15,11 +15,11 @@ Runs spend credits; export columns are free but push the rows to lemlist, once t
 | Body | Runs |
 | ---- | ---- |
 | `{}` | every action and export column, on every row |
-| `{ "columns": ["Find email"] }` | one column, on every row |
+| `{ "columns": ["Email"] }` | one column, on every row |
 | `{ "limit": 10 }` | every action and export column, on the first 10 rows |
-| `{ "columns": ["Find email"], "limit": 10 }` | one column, on the first 10 rows |
-| `{ "columns": ["Find email"], "rowIds": [...] }` or `{ "columns": ["Find email"], "selection": {...} }` | one column, on those rows |
-| `{ "columns": ["Find email"], "selection": {...}, "limit": 10 }` | one column, on the first 10 rows the selection matches |
+| `{ "columns": ["Email"], "limit": 10 }` | one column, on the first 10 rows |
+| `{ "columns": ["Email"], "rowIds": [...] }` or `{ "columns": ["Email"], "selection": {...} }` | one column, on those rows |
+| `{ "columns": ["Email"], "selection": {...}, "limit": 10 }` | one column, on the first 10 rows the selection matches |
 | `{ "rowIds": [...] }` or `{ "selection": {...} }` | every action and export column, on those rows |
 
 "First" follows the table order. `limit` with `rowIds`, `limit` with `selection` but no `columns`, and `rowIds` with `selection` answer `400` `ENRICHMENT_TABLE_RUN_SCOPE_INVALID`.
@@ -32,7 +32,7 @@ Without `dryRun`, the run starts in the background and the call answers `202` wi
 
 Find email, Find phone, LinkedIn and Verify columns run only when the table's owner, who pays the run, has the matching role permission (`enrichFindEmail`, `enrichFindPhone`, `enrichFindLinkedin`, `enrichVerifyEmail`), whoever starts it.
 
-- A column the owner has no permission for runs nothing: its cells end `failed` with reason `permission_denied` and the permission as `error`, and use no credits. The other columns run, and under the table's `stop` error mode the columns reading a refused one are skipped with `upstream_error`.
+- A column the owner has no permission for runs nothing: its cells end `failed` with reason `permission_denied` and use no credits. The estimate names the missing permission (`refusedPermission`). The other columns run, and under the table's `stop` error mode the columns reading a refused one are skipped with `upstream_error`.
 - When every column to run is refused, the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and the first column's permission in `details.permission`; no run starts.
 - The estimate (`dryRun: true`) lists a refused column at 0 credits with `refusedPermission`, left out of the total.
 - Auto runs follow the same rule cell by cell; a refused cell never pauses the column.
