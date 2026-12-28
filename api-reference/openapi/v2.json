@@ -12641,7 +12641,7 @@
       },
       "TableRunRequest": {
         "type": "object",
-        "description": "What to run. `columns` names one action column; without it, every action column runs. `rowIds`, `selection` or `limit` narrow the rows; without them, every row runs. `limit` needs `columns` and no `rowIds`; `rowIds` and `selection` exclude each other.",
+        "description": "What to run. `columns` names one action column; without it, every action column runs. `rowIds`, `selection` or `limit` narrow the rows; without them, every row runs. `limit` works alone, with `columns`, or with `columns` and `selection`; never with `rowIds`, nor with `selection` without `columns`. `rowIds` and `selection` exclude each other. Any other mix answers `400 ENRICHMENT_TABLE_RUN_SCOPE_INVALID`.",
         "properties": {
           "dryRun": {
             "type": "boolean",
@@ -12669,7 +12669,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 100000,
-            "description": "Run the first rows of the table only, in table order"
+            "description": "Run the first rows only, in table order: of the table, or of the rows `selection` matches when `columns` is sent too"
           },
           "selection": {
             "$ref": "#/components/schemas/TableRowsSelection"
