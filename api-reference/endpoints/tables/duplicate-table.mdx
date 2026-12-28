@@ -16,6 +16,6 @@ Export columns start with `autoRun: false`: switch it back on with [Update Table
 
 When the table's contacts columns fill a linked contact table, that table is copied too, and the copy's columns fill the new one.
 
-A linked contact table duplicated on its own gives a standalone contact table, not linked to any company table.
+A linked contact table cannot be duplicated on its own: the call answers `409` with `ENRICHMENT_TABLE_TABLE_CHILD_NOT_DUPLICABLE`. Duplicate its company table instead.
 
 When the table, or its linked contact table, holds a column that needs a role permission the API key's user lacks ([Add Table Columns](/api-reference/endpoints/tables/add-table-columns)), the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and the permission in `details.permission`; nothing is copied.
