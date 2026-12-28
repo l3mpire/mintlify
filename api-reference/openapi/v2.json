@@ -11060,7 +11060,7 @@
           "details": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Extra facts for some codes: `path` (the invalid parameter) for `ROUTE_BAD_REQUEST`; `ref` and `columnIds` for `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`; `ref` for `ENRICHMENT_TABLE_COLUMN_NOT_FOUND`; `fields` for `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`; `errors` (`code`, `message`, `start`, `end`) for `ENRICHMENT_TABLE_FORMULA_INVALID`; `cycle` (column ids) for `ENRICHMENT_TABLE_COLUMN_CYCLE`; `columnIds` for `ENRICHMENT_TABLE_COLUMN_REFERENCED`; `names` for `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`; `target` and `entityType` for `ENRICHMENT_TABLE_PUSH_TARGET_MISMATCH`; `droppedFields` for `ENRICHMENT_TABLE_ROWS_PAYLOAD_EMPTY`; `invalidRows` and `droppedFields` for `ENRICHMENT_TABLE_ROWS_NO_VALID_ROW`; `permission` (`viewEnrichmentTables`, `importEnrichmentTableRows`, `editEnrichmentTables`, an enrich right such as `enrichFindEmail` for a column or a run, or `createCompany` / `createContact` for a push or a push column) for `ENRICHMENT_TABLE_PERMISSION_DENIED`."
+            "description": "Extra facts for some codes: `path` (the invalid parameter) for `ROUTE_BAD_REQUEST`; `reason` (`entityMismatch`, `enrichmentInvalid` or `contactsInvalid`) for `ENRICHMENT_TABLE_TEMPLATE_INVALID`; `ref` and `columnIds` for `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`; `ref` for `ENRICHMENT_TABLE_COLUMN_NOT_FOUND`; `fields` for `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`; `errors` (`code`, `message`, `start`, `end`) for `ENRICHMENT_TABLE_FORMULA_INVALID`; `cycle` (column ids) for `ENRICHMENT_TABLE_COLUMN_CYCLE`; `columnIds` for `ENRICHMENT_TABLE_COLUMN_REFERENCED`; `names` for `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`; `target` and `entityType` for `ENRICHMENT_TABLE_PUSH_TARGET_MISMATCH`; `droppedFields` for `ENRICHMENT_TABLE_ROWS_PAYLOAD_EMPTY`; `invalidRows` and `droppedFields` for `ENRICHMENT_TABLE_ROWS_NO_VALID_ROW`; `permission` (`viewEnrichmentTables`, `importEnrichmentTableRows`, `editEnrichmentTables`, an enrich right such as `enrichFindEmail` for a column or a run, or `createCompany` / `createContact` for a push or a push column) for `ENRICHMENT_TABLE_PERMISSION_DENIED`."
           }
         }
       },
@@ -12118,10 +12118,45 @@
           "entityType": {
             "$ref": "#/components/schemas/TableEntityType"
           },
+          "template": {
+            "type": "string",
+            "enum": [
+              "enrichContacts",
+              "findContacts"
+            ],
+            "description": "Start from a template instead of the default columns. `enrichContacts` (contact table): contact data columns and the enrichments kept. `findContacts` (company table): company data columns, `Company details` and a `Source contacts` column, with its child contact table. A template of the other entity answers `400 ENRICHMENT_TABLE_TEMPLATE_INVALID` with `details.reason: \"entityMismatch\"`"
+          },
+          "enrichments": {
+            "type": "array",
+            "maxItems": 5,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "findEmail",
+                "verify",
+                "findPhone",
+                "linkedin",
+                "firmographics"
+              ]
+            },
+            "description": "Only with `template`: the enrichments of the template to create, every one when omitted. Both templates offer all five. `[]` works with `findContacts` only. Without `template`, repeated, or empty on `enrichContacts`, the call answers `400 ENRICHMENT_TABLE_TEMPLATE_INVALID` with `details.reason: \"enrichmentInvalid\"`"
+          },
+          "personaId": {
+            "type": "string",
+            "description": "`findContacts` only, required by it: the id of a people persona of your team (`mode=leads` in [List Personas](/api-reference/endpoints/people-database/list-personas)) to find at each company. Missing, the call answers `400 ENRICHMENT_TABLE_COLUMN_PERSONA_MISSING`; without `findContacts`, `400 ENRICHMENT_TABLE_TEMPLATE_INVALID` with `details.reason: \"contactsInvalid\"`"
+          },
+          "maxContactsPerCompany": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 10,
+            "description": "`findContacts` only: the most contacts found per company. Without `findContacts`, the call answers `400 ENRICHMENT_TABLE_TEMPLATE_INVALID` with `details.reason: \"contactsInvalid\"`"
+          },
           "columns": {
             "type": "array",
             "maxItems": 175,
-            "description": "Columns appended after the default columns of the entity type",
+            "description": "Columns appended after the default columns of the entity type, or after those of the template",
             "items": {
               "$ref": "#/components/schemas/TableColumnInput"
             }
@@ -15237,7 +15272,7 @@
       },
       "post": {
         "summary": "Create Table",
-        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nCreates a table with the default columns of its entity type, then appends `columns` in order. A column's `sources` may name a default column or a column listed before it. When a column is refused, no table is created. An action column sent with `autoRun: true` runs by itself on the rows inserted into the table ([Add Table Rows](/api-reference/endpoints/tables/add-table-rows)). An action column sent with a `condition` runs only on the rows that make it true ([Run Table](/api-reference/endpoints/tables/run-table)). A `sourceContacts` or `suggestContacts` column, on a company table, creates its child contact table ([Contacts columns](/api-reference/endpoints/tables/add-table-columns#contacts-columns)).\n\nThe API key's user owns the table: its runs and pushes are billed to them until [Update Table Owner](/api-reference/endpoints/tables/update-table-owner) hands it to another member.\n\nA team holds at most 200 tables, child contact tables included, a table at most 175 columns and 100,000 rows.",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nCreates a table with the default columns of its entity type, or with those of a `template`, then appends `columns` in order. A column's `sources` may name a default or template column, or a column listed before it. The `findContacts` template also creates the child contact table ([Templates](/api-reference/endpoints/tables/create-table#templates)). When a column is refused, no table is created. An action column sent with `autoRun: true` runs by itself on the rows inserted into the table ([Add Table Rows](/api-reference/endpoints/tables/add-table-rows)). An action column sent with a `condition` runs only on the rows that make it true ([Run Table](/api-reference/endpoints/tables/run-table)). A `sourceContacts` or `suggestContacts` column, on a company table, creates its child contact table ([Contacts columns](/api-reference/endpoints/tables/add-table-columns#contacts-columns)).\n\nThe API key's user owns the table: its runs and pushes are billed to them until [Update Table Owner](/api-reference/endpoints/tables/update-table-owner) hands it to another member.\n\nA team holds at most 200 tables, child contact tables included, a table at most 175 columns and 100,000 rows.",
         "operationId": "createTable",
         "tags": [
           "Tables"
@@ -15249,25 +15284,52 @@
               "schema": {
                 "$ref": "#/components/schemas/TableCreateRequest"
               },
-              "example": {
-                "name": "Acme leads",
-                "entityType": "contact",
-                "columns": [
-                  {
-                    "name": "Find email",
-                    "type": "findEmail",
-                    "sources": {
-                      "firstName": "First name",
-                      "lastName": "Last name",
-                      "companyDomain": "Company domain"
-                    },
-                    "visibleOutputs": [
-                      "email"
-                    ],
-                    "autoRun": true,
-                    "condition": "!!{{Company domain}}"
+              "examples": {
+                "defaultColumns": {
+                  "summary": "Default columns, plus a column",
+                  "value": {
+                    "name": "Acme leads",
+                    "entityType": "contact",
+                    "columns": [
+                      {
+                        "name": "Find email",
+                        "type": "findEmail",
+                        "sources": {
+                          "firstName": "First name",
+                          "lastName": "Last name",
+                          "companyDomain": "Company domain"
+                        },
+                        "visibleOutputs": [
+                          "email"
+                        ],
+                        "autoRun": true,
+                        "condition": "!!{{Company domain}}"
+                      }
+                    ]
                   }
-                ]
+                },
+                "enrichContacts": {
+                  "summary": "Enrich contacts template, emails only",
+                  "value": {
+                    "name": "Enriched contacts",
+                    "entityType": "contact",
+                    "template": "enrichContacts",
+                    "enrichments": [
+                      "findEmail",
+                      "verify"
+                    ]
+                  }
+                },
+                "findContacts": {
+                  "summary": "Find contacts template",
+                  "value": {
+                    "name": "Target companies",
+                    "entityType": "company",
+                    "template": "findContacts",
+                    "personaId": "pdp_A1b2C3d4E5f6G7h8i",
+                    "maxContactsPerCompany": 5
+                  }
+                }
               }
             }
           }
@@ -15371,7 +15433,7 @@
             }
           },
           "400": {
-            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select` or `autoRun` or `condition` on a data column, `personaId` or `maxContactsPerCompany` on a `suggestContacts` column, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE` (also a `condition` reading an output of its own column), `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED` (also a contacts column on a contact table, or a `lemlistData` column, added from the app only), `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID` (a formula or `condition` that does not compile, or a `condition` reading its own column; `details.errors`), `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`, `ENRICHMENT_TABLE_COLUMN_PERSONA_MISSING` (a `sourceContacts` column without `personaId`), `API_PERSONA_MODE_MISMATCH` (a `personaId` of a companies persona).",
+            "description": "Invalid parameters (`ROUTE_BAD_REQUEST`, `details.path`), a template that does not fit (`ENRICHMENT_TABLE_TEMPLATE_INVALID`, `details.reason`), a `findContacts` template without `personaId` (`ENRICHMENT_TABLE_COLUMN_PERSONA_MISSING`), or a column refused: `ENRICHMENT_TABLE_NAME_INVALID`, `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID` (a field does not fit the column type, such as `options` on a column that is not `select` or `autoRun` or `condition` on a data column, `personaId` or `maxContactsPerCompany` on a `suggestContacts` column, or an unknown `promptConfig.tools` key; `details.fields`), `ENRICHMENT_TABLE_COLUMN_AMBIGUOUS`, `ENRICHMENT_TABLE_COLUMN_CYCLE` (also a `condition` reading an output of its own column), `ENRICHMENT_TABLE_COLUMN_UNKNOWN_INPUT`, `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED` (also a contacts column on a contact table, or a `lemlistData` column, added from the app only), `ENRICHMENT_TABLE_COLUMN_ROLE_NOT_ALLOWED`, `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`, `ENRICHMENT_TABLE_FORMULA_INVALID` (a formula or `condition` that does not compile, or a `condition` reading its own column; `details.errors`), `ENRICHMENT_TABLE_AI_PROMPT_UNKNOWN_REFERENCE`, `ENRICHMENT_TABLE_COLUMN_PERSONA_MISSING` (a `sourceContacts` column without `personaId`), `API_PERSONA_MODE_MISMATCH` (a `personaId` of a companies persona).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15413,7 +15475,7 @@
             }
           },
           "409": {
-            "description": "Your team already has 200 tables (`ENRICHMENT_TABLE_TABLES_LIMIT_REACHED`), counting the child contact table a contacts column creates. Over a limit or taken: `ENRICHMENT_TABLE_COLUMN_LIMIT_REACHED`, `ENRICHMENT_TABLE_COLUMN_TYPE_LIMIT_REACHED` (also a second `sourceContacts` or `suggestContacts` column), `ENRICHMENT_TABLE_COLUMN_ROLE_TAKEN`.",
+            "description": "Your team already has 200 tables (`ENRICHMENT_TABLE_TABLES_LIMIT_REACHED`), counting the child contact table a contacts column or the `findContacts` template creates. Over a limit or taken: `ENRICHMENT_TABLE_COLUMN_LIMIT_REACHED`, `ENRICHMENT_TABLE_COLUMN_TYPE_LIMIT_REACHED` (also a second `sourceContacts` or `suggestContacts` column), `ENRICHMENT_TABLE_COLUMN_ROLE_TAKEN`.",
             "content": {
               "application/json": {
                 "schema": {
