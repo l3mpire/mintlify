@@ -1,0 +1,15 @@
+---
+openapi: delete /v2/tables/{tableId}/list-sync
+description: Stops a table following its lemlist list.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
+Members added to the list later no longer become rows. The rows already there stay, and the list is not changed.
+
+`disconnected` is `false` when the table followed no list.

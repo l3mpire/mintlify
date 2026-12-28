@@ -11176,6 +11176,9 @@
             "type": "string",
             "description": "Present on a company table with a child contact table only: the id of the contact table its contacts columns (`sourceContacts`, `suggestContacts`) fill"
           },
+          "listSync": {
+            "$ref": "#/components/schemas/TableListSyncSummary"
+          },
           "owner": {
             "$ref": "#/components/schemas/TableOwner"
           },
@@ -11773,6 +11776,9 @@
           "childTableId": {
             "type": "string",
             "description": "Present on a company table with a child contact table only: the id of the contact table its contacts columns (`sourceContacts`, `suggestContacts`) fill"
+          },
+          "listSync": {
+            "$ref": "#/components/schemas/TableListSyncSummary"
           },
           "owner": {
             "$ref": "#/components/schemas/TableOwner"
@@ -13228,6 +13234,154 @@
           "jobPostBuyerIntent",
           "eventAttendees"
         ]
+      },
+      "TableListSyncSummary": {
+        "type": "object",
+        "description": "The lemlist list the table follows. Absent when it follows none.",
+        "required": [
+          "listId",
+          "connectedAt"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string",
+            "description": "List id"
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the table was connected to the list"
+          }
+        }
+      },
+      "TableListSyncFieldColumn": {
+        "type": "object",
+        "description": "A custom field and the column its values go to",
+        "required": [
+          "name",
+          "columnId"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Name (key) of a custom field of your team, for the table's entity"
+          },
+          "columnId": {
+            "type": "string",
+            "description": "Id of the column (`col_` followed by 17 characters); a column name is not accepted",
+            "example": "col_A1b2C3d4E5f6G7h08"
+          }
+        }
+      },
+      "TableListSync": {
+        "type": "object",
+        "description": "The lemlist list a table follows: each member added to it becomes a row",
+        "required": [
+          "listId",
+          "connectedBy",
+          "connectedAt",
+          "customFieldColumns"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string",
+            "description": "List id"
+          },
+          "listName": {
+            "type": "string",
+            "description": "List name. Absent when the list no longer exists"
+          },
+          "connectedBy": {
+            "type": "string",
+            "description": "Id of the user who connected the list. The auto run of its rows is billed to the table's owner (`owner`), not to this user"
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the table was connected to the list"
+          },
+          "customFieldColumns": {
+            "type": "array",
+            "description": "The custom fields each new member fills, each with its column; empty when none is mapped",
+            "items": {
+              "$ref": "#/components/schemas/TableListSyncFieldColumn"
+            }
+          }
+        }
+      },
+      "TableListSyncUpdateRequest": {
+        "type": "object",
+        "description": "The list to follow and the custom fields to import, replacing the current ones",
+        "required": [
+          "listId"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string",
+            "pattern": "^clt_[a-zA-Z0-9]+$",
+            "description": "Id of the list to follow (`clt_xxx` format), of the table's entity: a contact list ([Get contact lists](/api-reference/endpoints/contacts/get-contact-lists)) for a contact table, a company list ([Get company lists](/api-reference/endpoints/companies/get-company-lists)) for a company table",
+            "example": "clt_ExAmPlEA1b2C3d4E5"
+          },
+          "customFieldColumns": {
+            "type": "array",
+            "maxItems": 175,
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TableListSyncFieldColumn"
+            },
+            "description": "Custom fields each new member fills, each with its column. A custom field your team does not have, or a column that is missing from the table or takes no imported value, is dropped without error: check the ones kept in the answer"
+          }
+        }
+      },
+      "TableListSyncResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TableListSync"
+          }
+        }
+      },
+      "TableListSyncReadResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "nullable": true,
+            "description": "`null` when the table follows no list",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TableListSync"
+              }
+            ]
+          }
+        }
+      },
+      "TableListSyncDisconnectResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "disconnected"
+            ],
+            "properties": {
+              "disconnected": {
+                "type": "boolean",
+                "description": "`false` when the table followed no list"
+              }
+            }
+          }
+        }
       },
       "TableSignalSourceFieldColumn": {
         "type": "object",
@@ -17260,6 +17414,256 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      }
+    },
+    "/v2/tables/{tableId}/list-sync": {
+      "parameters": [
+        {
+          "name": "tableId",
+          "in": "path",
+          "required": true,
+          "description": "Table id",
+          "schema": {
+            "type": "string"
+          },
+          "example": "etb_A1b2C3d4E5f6G7h8i"
+        }
+      ],
+      "get": {
+        "summary": "Get Table List Sync",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nReads the lemlist list the table follows, whose new members become rows of the table: its id and name, who connected it and when, and the custom fields mapped to columns. `data` is `null` when the table follows no list.\n\nA deleted list disconnects the tables following it.",
+        "operationId": "getTableListSync",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableListSyncReadResponse"
+                },
+                "examples": {
+                  "connected": {
+                    "summary": "The table follows a list",
+                    "value": {
+                      "data": {
+                        "listId": "clt_ExAmPlEA1b2C3d4E5",
+                        "listName": "Enterprise prospects",
+                        "connectedBy": "usr_D1e2F3g4H5j6K7m8n",
+                        "connectedAt": "2026-12-10T09:30:00.000Z",
+                        "customFieldColumns": [
+                          {
+                            "name": "leadSource",
+                            "columnId": "col_A1b2C3d4E5f6G7h08"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "notConnected": {
+                    "summary": "The table follows no list",
+                    "value": {
+                      "data": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed table id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbiddenView"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update Table List Sync",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nMakes the table follow a lemlist list, replacing the one it followed. From then on, each member added to the list becomes a row of the table and starts its auto run, billed to the table's owner (`owner`).\n\nMembers already in the list are not imported. A member removed from the list later keeps its row.\n\n`customFieldColumns` replaces the current mapping: left out, no custom field is imported. A mapping that does not fit is dropped without error, so check `customFieldColumns` in the answer.",
+        "operationId": "updateTableListSync",
+        "tags": [
+          "Tables"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableListSyncUpdateRequest"
+              },
+              "example": {
+                "listId": "clt_ExAmPlEA1b2C3d4E5",
+                "customFieldColumns": [
+                  {
+                    "name": "leadSource",
+                    "columnId": "col_A1b2C3d4E5f6G7h08"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success: the list the table now follows, with the mapping kept",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableListSyncResponse"
+                },
+                "example": {
+                  "data": {
+                    "listId": "clt_ExAmPlEA1b2C3d4E5",
+                    "listName": "Enterprise prospects",
+                    "connectedBy": "usr_D1e2F3g4H5j6K7m8n",
+                    "connectedAt": "2026-12-10T09:30:00.000Z",
+                    "customFieldColumns": [
+                      {
+                        "name": "leadSource",
+                        "columnId": "col_A1b2C3d4E5f6G7h08"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, such as a missing or malformed `listId` (`ROUTE_BAD_REQUEST`, `details.path` names it), or a list the table cannot follow: a list of the other entity, or a legacy dynamic list (`ENRICHMENT_TABLE_LIST_NOT_IMPORTABLE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "examples": {
+                  "notImportable": {
+                    "summary": "The list does not fit the table",
+                    "value": {
+                      "error": "This list cannot be imported into this table: pick a list of the same kind of records, not a legacy dynamic list.",
+                      "code": "ENRICHMENT_TABLE_LIST_NOT_IMPORTABLE"
+                    }
+                  },
+                  "invalidParameters": {
+                    "summary": "`listId` is missing or malformed",
+                    "value": {
+                      "error": "Invalid parameters",
+                      "code": "ROUTE_BAD_REQUEST",
+                      "details": {
+                        "path": "listId"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbiddenEdit"
+          },
+          "404": {
+            "description": "No live table with this id in your team (`ENRICHMENT_TABLE_NOT_FOUND`), or no list with this id in your team (`ENRICHMENT_TABLE_LIST_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "This list no longer exists.",
+                  "code": "ENRICHMENT_TABLE_LIST_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/TableSignalSourceChildTable"
+          },
+          "500": {
+            "$ref": "#/components/responses/TableInternalError"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Disconnect Table List Sync",
+        "description": "**Beta**: requires the `enrichmentTables` beta on your team, otherwise the call answers `403 BETA_NOT_ENABLED`.\n\n**Permission**: requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403 ENRICHMENT_TABLE_PERMISSION_DENIED`. An API key with no user attached is refused with `403`.\n\nStops the table following its list: members added later no longer become rows. The rows already there stay, and the list is not changed. A table that follows no list answers `disconnected: false`. No body.",
+        "operationId": "deleteTableListSync",
+        "tags": [
+          "Tables"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableListSyncDisconnectResponse"
+                },
+                "example": {
+                  "data": {
+                    "disconnected": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed table id in the path (`ROUTE_BAD_REQUEST`, `details.path` names it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableError"
+                },
+                "example": {
+                  "error": "Invalid parameters",
+                  "code": "ROUTE_BAD_REQUEST",
+                  "details": {
+                    "path": "tableId"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TableUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TableForbiddenEdit"
+          },
+          "404": {
+            "$ref": "#/components/responses/TableNotFound"
           },
           "500": {
             "$ref": "#/components/responses/TableInternalError"
