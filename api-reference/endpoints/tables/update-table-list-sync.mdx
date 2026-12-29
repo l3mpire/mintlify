@@ -1,0 +1,30 @@
+---
+openapi: put /v2/tables/{tableId}/list-sync
+description: Makes a table follow a lemlist list, so each new member becomes a row.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Requires the **Edit tables** permission (`editEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
+A table follows one list at most: the call replaces the list it followed and its mapping. The list holds the same kind of records as the table: a contact list ([Get Contact Lists](/api-reference/endpoints/contacts/get-contact-lists)) for a contact table, a company list ([Get Company Lists](/api-reference/endpoints/companies/get-company-lists)) for a company table. Static lists, CRM lists and filter lists work; a legacy dynamic list answers `400` with `ENRICHMENT_TABLE_LIST_NOT_IMPORTABLE`.
+
+## Which members become rows
+
+- Only the members added after the call, however they are added: by hand, by the API, by an import, by a CRM sync or by the list's filters. To bring in the members already in the list, use **Import existing members** in the app.
+- A member the table already holds from a list is skipped. A row you typed, imported from a CSV or added with [Add Table Rows](/api-reference/endpoints/tables/add-table-rows) is not matched, so the same person or company can get a second row.
+- A member removed from the list keeps its row.
+- Once the table is full, new members are no longer added; the table still follows the list.
+
+Each new row starts the table's auto run, which can spend credits or push the row to lemlist. It is billed to the table's owner (`owner`). While `ownerStatus` is `invalid`, rows are still added and their auto run waits for a new owner ([Update Table Owner](/api-reference/endpoints/tables/update-table-owner)).
+
+## Custom fields
+
+A member fills the table's default columns on its own. To keep custom fields too, map them in `customFieldColumns`: each pairs a custom field `name` with the id of a column of the table. Add the columns first with [Add Table Columns](/api-reference/endpoints/tables/add-table-columns).
+
+A custom field your team does not have, or a column that is missing or takes no imported value, is dropped without error: compare `customFieldColumns` in the answer with what you sent. A value that does not fit its column is left empty.
+
+A linked contact table, filled by a company table's contacts columns, answers `409` with `ENRICHMENT_TABLE_TABLE_LINKED_IMPORT_BLOCKED`.

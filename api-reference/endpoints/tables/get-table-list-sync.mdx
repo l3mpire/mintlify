@@ -1,0 +1,19 @@
+---
+openapi: get /v2/tables/{tableId}/list-sync
+description: Reads the lemlist list a table follows.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`. An API key with no user attached answers `403`.
+
+A table that follows a list gets one row per member added to it. `data` is `null` when the table follows no list.
+
+`connectedBy` is the user who connected the list; the auto runs of its rows are billed to the table's owner (`owner`). `customFieldColumns` is the current mapping of custom fields to columns.
+
+When the list is deleted, the table is disconnected from it and keeps its rows.
+
+[Get Table](/api-reference/endpoints/tables/get-table) and [List Tables](/api-reference/endpoints/tables/list-tables) also show the followed list, as `listSync: { listId, connectedAt }`.

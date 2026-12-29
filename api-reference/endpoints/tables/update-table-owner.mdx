@@ -1,0 +1,30 @@
+---
+openapi: patch /v2/tables/{tableId}
+description: Hands a table to another team member, who its runs and pushes are billed to from then on.
+---
+
+<Note>
+  Beta: this endpoint requires the `enrichmentTables` beta on your team. Without
+  it, the call answers `403` with `BETA_NOT_ENABLED`.
+</Note>
+
+Requires the **View tables** permission (`viewEnrichmentTables`) on the role of the API key's user, otherwise the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and `details.permission`; the rules below decide who may name whom. An API key with no user attached answers `403`.
+
+Every run and push of a table is billed to its `owner`, whoever starts it: runs, auto runs of inserted rows (REST, webhook, CSV, lists, signal agents…), export columns and pushes. A table is owned by its creator at first; the user duplicating a table owns the copy.
+
+Send the new owner's user id in `ownerId`. The runs and pushes not finished yet are billed to the new owner too. A company table's child contact table (`childTableId`) follows along. The call answers the whole table, like [Get Table](/api-reference/endpoints/tables/get-table).
+
+| Caller | May name |
+| ------ | -------- |
+| an admin | any team member with the **Edit tables** permission |
+| a member with the **Edit tables** permission | themselves only |
+| anyone else | nobody |
+
+- Any other choice, or a call on a child contact table (`parentTableId`), answers `403` `ENRICHMENT_TABLE_OWNER_TRANSFER_NOT_ALLOWED`. Change the company table's owner instead of its child's.
+- A new owner out of your team or without the **Edit tables** permission answers `409` `ENRICHMENT_TABLE_OWNER_INVALID`.
+- Naming the current owner again hands its child contact table and the unfinished runs and pushes of both to them again.
+- Setting an owner also resumes the table's jobs waiting for credits; they wait again while credits are still short.
+
+## Invalid owner
+
+A table's `ownerStatus` turns `invalid` when its owner leaves your team or loses the **Edit tables** permission. The table stays readable and editable and still accepts rows, but [Run Table](/api-reference/endpoints/tables/run-table) and [Push Table Rows](/api-reference/endpoints/tables/push-table-rows) answer `409` `ENRICHMENT_TABLE_OWNER_INVALID`, and its runs, auto runs and pushes wait. A push already running is held, not failed. They resume at once when a valid owner is set, pushes from their last page, or on their own once the owner gets the permission back.
