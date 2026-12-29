@@ -14,6 +14,8 @@ Each row keys its values by column name; empty values are left out. `states` lis
 
 A contacts column (`sourceContacts`, `suggestContacts`) holds `{ first: { name, title }, count, summary }`: the best-ranked contact of its last run, how many contacts it found, and both as one line, such as `Jane Doe — VP Sales +5`. It cannot be sorted or filtered on.
 
+A `companyItSpend` column has no value of its own: read its output columns, such as *Amount*. A `companyFundingEvents` or `companyIpoEvents` column holds one line per event, newest first. None of the three can be sorted or filtered on: use their output columns. See [Company data columns](/api-reference/endpoints/tables/add-table-columns#company-data-columns).
+
 On a child contact table, each row lists in `parentRowIds` the rows of its company table that found it. Pass one of them as `parentRowId` to read the contacts of that company only.
 
 Ask only for the columns you need with `columns`. To read the next page, pass the `nextCursor` of the previous one as `after`, with the same query.

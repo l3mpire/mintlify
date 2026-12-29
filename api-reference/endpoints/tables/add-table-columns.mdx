@@ -18,7 +18,72 @@ An action or export column sent with a `condition` runs only on the rows that ma
 
 A `lemlistData` column (Pull lemlist data) is added from the app only: sent here, it answers `400` `ENRICHMENT_TABLE_COLUMN_TYPE_NOT_ALLOWED`.
 
-Some columns need a role permission of the API key's user: `enrichFindEmail`, `enrichFindPhone`, `enrichFindLinkedin` or `enrichVerifyEmail` for a `findEmail`, `findPhone`, `linkedin` or `verify` column; `createContact` for `pushCampaign` and for `pushLemlist` on a contact table, `createCompany` for `pushLemlist` on a company table. Without it, the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and the permission in `details.permission`, and no column is added. A run checks the table owner's permissions instead: see [Run Table](/api-reference/endpoints/tables/run-table#permissions).
+Some columns need a role permission of the API key's user: `enrichFindEmail`, `enrichFindPhone`, `enrichFindLinkedin` or `enrichVerifyEmail` for a `findEmail`, `findPhone`, `linkedin` or `verify` column; `enrichFindCompanyData` for a [company data column](#company-data-columns); `createContact` for `pushCampaign` and for `pushLemlist` on a contact table, `createCompany` for `pushLemlist` on a company table. Without it, the call answers `403` with `ENRICHMENT_TABLE_PERMISSION_DENIED` and the permission in `details.permission`, and no column is added. A run checks the table owner's permissions instead: see [Run Table](/api-reference/endpoints/tables/run-table#permissions).
+
+## Company data columns
+
+Eight enrichments find data about a company from its domain, on contact and company tables:
+
+| Type | In the app | Column value | Output keys |
+| ---- | ---------- | ------------ | ----------- |
+| `companyItSpend` | Estimated annual IT spend | none, read its outputs | `value` (number), `currency` (text), `valueUsd`\* (number) |
+| `companyWebsiteTraffic` | Monthly website traffic | visits of the month (number) | `momChangePercent` (number), `month`\* (text) |
+| `companyDirectParent` | Direct parent | name of the direct owner (text) | `domain` (text), `hqCountry`\* (text) |
+| `companyUltimateParent` | Ultimate parent | name of the company at the top of the group (text) | `domain` (text), `hqCountry`\* (text) |
+| `companyFundingSummary` | Funding summary | total raised in USD (number) | `totalFundingRoundsCount` (number), `lastEventDate` (date) |
+| `companyFundingEvents` | Funding events | one line per event (text) | `eventsCount`\* (number), `latestEventDate`\* (date), `latestEventType`\* (text), `latestAmountUsd`\* (number) |
+| `companyIpoAndStocks` | IPO & stocks | `EXCHANGE:TICKER` of the main listing (the ticker alone without an exchange), else the IPO status (text) | `ipoStatus` (text), `ticker` (text), `exchange` (text), `stockLink` (url) |
+| `companyIpoEvents` | IPO events | one line per event (text) | `eventsCount`\* (number), `ipoDate`\* (date), `sharePrice`\* (number, no currency), `latestEventDate`\* (date) |
+
+\* Hidden by default. `visibleOutputs` replaces the default choice: the keys you send are shown, the others are created hidden. A key the type does not have answers `400`.
+
+- `sources` takes `companyDomain` only, never the company name nor a LinkedIn URL: another role answers `400` `ENRICHMENT_TABLE_COLUMN_CONFIG_INVALID`. Without `sources`, the column reads the table's column with the `companyDomain` role.
+- A company table has a `Domain` column by default. A contact table has none: add a `text` column with the role `companyDomain` first, or in the same call. With no column to read, the call answers `400` `ENRICHMENT_TABLE_COLUMN_SOURCE_REQUIRED`.
+- A table holds at most one column of each type (`409` `ENRICHMENT_TABLE_COLUMN_TYPE_LIMIT_REACHED`).
+- Adding one, or changing its config, needs the **Enrich company data** permission (`enrichFindCompanyData`).
+- A `companyItSpend` cell shows a summary in the app, such as `920,860,000 USD`, but has no value in the API. The amount is in its `value` output (the *Amount* column by default), in the currency of its `currency` output, which is empty when unknown. Use the output columns to sort, filter, or write formulas and conditions; compare rows in different currencies with `valueUsd`.
+- Funding and IPO events are listed newest first, events without a date last. A line holds what is known of the date, the type, the amount and the share price, separated by ` · `. These two columns cannot be sorted or filtered on: use their outputs.
+- Some fields can be missing: a `done` cell may have no value of its own while its outputs are filled.
+
+Each costs 10 credits per row where data is found, nothing otherwise: see [Run Table](/api-reference/endpoints/tables/run-table#company-data-columns).
+
+This request adds a domain column to a contact table, then two company data columns that read it:
+
+```json
+{
+  "columns": [
+    { "name": "Company domain", "type": "text", "role": "companyDomain" },
+    {
+      "name": "Annual IT spend",
+      "type": "companyItSpend",
+      "sources": { "companyDomain": "Company domain" },
+      "visibleOutputs": ["value", "currency", "valueUsd"]
+    },
+    {
+      "name": "Funding events",
+      "type": "companyFundingEvents",
+      "sources": { "companyDomain": "Company domain" }
+    }
+  ]
+}
+```
+
+Once run, a row read with [Get Table Rows](/api-reference/endpoints/tables/get-table-rows) holds the outputs under their column names (`outputs[].name`):
+
+```json
+{
+  "id": "etr_A1b2C3d4E5f6G7h8j",
+  "values": {
+    "First name": "John",
+    "Last name": "Doe",
+    "Company domain": "acme.com",
+    "Amount": 920860000,
+    "Currency": "USD",
+    "IT spend (USD)": 920860000,
+    "Funding events": "2024-05-06 · Series B · $20,000,000\n2022-01-12 · Seed · $3,000,000"
+  }
+}
+```
 
 ## Contacts columns
 
