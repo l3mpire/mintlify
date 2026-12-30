@@ -51,9 +51,9 @@ This type monitors the whole market only: [Monitor CRM Lists with a Signal Agent
 </Note>
 
 <Note>
-The company news types detect companies in the news: `newProductLaunch`, `companyAward`, `newPartnership`, `newOffice`, `closingOffice`, `costCutting`, `outagesAndSecurityBreaches` and `lawsuitsAndLegalIssues`. `maxIdentificationsPerDay` (`in`, one integer from 1 to 9,999) is required; when absent, the API sets 20.
+The company news types detect companies in the news: `newProductLaunch`, `companyAward`, `newPartnership`, `newOffice`, `closingOffice`, `costCutting`, `outagesAndSecurityBreaches`, `lawsuitsAndLegalIssues`, `facilityExpansion`, `productDevelopment`, `companyInvestment`, `companyEventAttendance` and `newClientSigned`. `maxIdentificationsPerDay` (`in`, one integer from 1 to 9,999) is required; when absent, the API sets 20.
 
-On four of these types, the optional `companyNewsSubcategories` filter (`in`) chooses the kinds of news to monitor:
+On five of these types, the optional `companyNewsSubcategories` filter (`in`) chooses the kinds of news to monitor:
 
 | Type | Accepted values | When the filter is absent |
 |---|---|---|
@@ -61,10 +61,13 @@ On four of these types, the optional `companyNewsSubcategories` filter (`in`) ch
 | `newPartnership` | `partnership`, `customer_identified` | `partnership` |
 | `newOffice` | `new_office`, `facility_expansion`, `location_expansion` | all three |
 | `costCutting` | `layoff`, `site_closure` | `layoff` |
+| `companyInvestment` | `investment_made`, `asset_purchase` | both |
 
-A value of another type is a `400 WATCH_LIST_API_INVALID_FILTERS` with reason `INVALID_FILTER_VALUE`. An empty `in` is a `400 WATCH_TYPE_INVALID_FILTERS`: leave the filter out to get the default. The four other types monitor a single kind of news and refuse the filter with reason `UNKNOWN_FILTER_ID`.
+A value of another type is a `400 WATCH_LIST_API_INVALID_FILTERS` with reason `INVALID_FILTER_VALUE`. An empty `in` is a `400 WATCH_TYPE_INVALID_FILTERS`: leave the filter out to get the default. The other types monitor a single kind of news and refuse the filter with reason `UNKNOWN_FILTER_ID`.
 
-Other optional filters: `location` (country names, the headquarters of the company), `companyIndustries` and `companySizes` (`in` and `out`), `companyLinkedinUrls` (`out`: LinkedIn company pages to exclude) and `crmListIds` (`out`: the company lists to exclude). Get the values of `location`, `companyIndustries` and `companySizes` from [Autocomplete filter values](/api-reference/endpoints/watch-list/get-filter-values). These types no longer accept `companyLocation`: it is refused with reason `UNKNOWN_FILTER_ID`, use `location` instead.
+`productDevelopment` and `newClientSigned` only signal what a news article reports. `facilityExpansion`, `newClientSigned` and `productDevelopment` monitor kinds of news that `newOffice` (`facility_expansion`), `newPartnership` (`customer_identified`) and `newProductLaunch` (`product_in_development`) can monitor too: agents of both types each get their own signal, and each signal is billed.
 
-To monitor company lists, attach them with [Monitor CRM Lists with a Signal Agent](/api-reference/endpoints/watch-list/associate-crm-lists). Each signal costs 100 credits. There is one signal per news event: a company with three events makes three signals.
+Other optional filters: `location` (country names, the headquarters of the company), `companyIndustries` and `companySizes` (`in` and `out`), `companyLinkedinUrls` (`out`: LinkedIn company pages to exclude) and `crmListIds` (`out`: the company lists to exclude). Get the values of `location`, `companyIndustries` and `companySizes` from [Autocomplete filter values](/api-reference/endpoints/watch-list/get-filter-values). These types do not accept `companyLocation`: it is refused with reason `UNKNOWN_FILTER_ID`, use `location` instead.
+
+To monitor company lists, attach them with [Monitor CRM Lists with a Signal Agent](/api-reference/endpoints/watch-list/associate-crm-lists). Each signal costs 100 credits, except on `facilityExpansion`, `productDevelopment`, `companyInvestment`, `companyEventAttendance` and `newClientSigned`, where it costs 50 credits. There is one signal per news event: a company with three events makes three signals.
 </Note>
