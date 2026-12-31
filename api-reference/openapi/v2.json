@@ -32320,11 +32320,11 @@
                   },
                   "leadId": {
                     "type": "string",
-                    "description": "Lead ID. Provide either contactId or leadId; when only leadId is sent, its contact is resolved and returned as contactId in the response."
+                    "description": "Lead ID. Provide either contactId or leadId; when only leadId is sent, its contact is resolved and returned as contactId in the response. Message variables are then read from this lead. When contactId is also sent, a lead that is not accessible or belongs to another contact is ignored, and variables are read from the contact."
                   },
                   "message": {
                     "type": "string",
-                    "description": "SMS body. lemlist variables such as {{firstName}} are resolved against the contact before sending, and the resolved message must not be empty."
+                    "description": "SMS body. lemlist variables such as {{firstName}} are resolved before sending: against the lead when a usable leadId is sent, otherwise against the contact. The resolved message must not be empty."
                   }
                 },
                 "required": [
